@@ -1,0 +1,1 @@
+package betterquesting.api2.storage; public final class DBEntry<T> { final int id; final T v; public DBEntry(int id, T v) { this.id = id; this.v = v; } public final int getID() { return id; } public final T getValue() { return v; } }

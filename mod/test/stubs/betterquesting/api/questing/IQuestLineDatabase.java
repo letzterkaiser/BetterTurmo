@@ -1,0 +1,1 @@
+package betterquesting.api.questing; import betterquesting.api2.storage.*; public interface IQuestLineDatabase extends IDatabase<IQuestLine> { java.util.List<DBEntry<IQuestLine>> getSortedEntries(); }

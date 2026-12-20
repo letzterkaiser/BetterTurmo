@@ -1,0 +1,1 @@
+package betterquesting.api.api; import java.util.*; public class QuestingAPI { static Map<Object,Object> m = new HashMap<>(); public static <T> void registerAPI(ApiKey<T> k, T v) { m.put(k, v); } @SuppressWarnings("unchecked") public static <T> T getAPI(ApiKey<T> k) { return (T) m.get(k); } }

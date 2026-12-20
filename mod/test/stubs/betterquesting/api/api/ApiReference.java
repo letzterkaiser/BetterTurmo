@@ -1,0 +1,1 @@
+package betterquesting.api.api; public class ApiReference { public static final ApiKey<betterquesting.api.questing.IQuestDatabase> QUEST_DB = new ApiKey<>(); public static final ApiKey<betterquesting.api.questing.IQuestLineDatabase> LINE_DB = new ApiKey<>(); }

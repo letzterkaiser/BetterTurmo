@@ -1,0 +1,8 @@
+[{
+  "modid": "ekranbridge",
+  "name": "Ekran Bridge",
+  "description": "Client-side helper for the Ekran USB screen: serves BetterQuesting progress on 127.0.0.1:8765. Read-only, loopback only.",
+  "version": "1.0.0",
+  "mcversion": "1.12.2",
+  "authorList": ["Ekran"]
+}]

@@ -1,0 +1,14 @@
+# Only the app and the mod live in this repo; everything else in this folder (the vendor's TURMO files, test output, notes) stays local.
+/*
+!/.gitignore
+!/README.md
+!/app
+!/mod
+bin/
+obj/
+_test/
+shot*.png
+build/
+out/
+*.jar
+*.class
