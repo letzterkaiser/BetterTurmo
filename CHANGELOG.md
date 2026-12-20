@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - AMD and Intel GPU readings (load, temperature, power, memory, fan) when there is no NVIDIA card. New sensors: per-thread CPU load, CPU fan, GPU fan, hottest disk.
 - Now Playing sensors and theme (Windows media controls, with album art).
