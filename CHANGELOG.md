@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 
 - Export a theme to a single `.btheme` file (with its photos) and import one, with safety checks on imported files.
 
