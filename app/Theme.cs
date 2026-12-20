@@ -78,6 +78,18 @@ public class Settings
     public string MinecraftTheme { get; set; } = "Minecraft Map";
     public int JourneyMapPort { get; set; } = 8080;      // JourneyMap's web map port (its own default)
     public string TruckTheme { get; set; } = "Truck Nav";   // shown instead of GameTheme when the running game is a truck sim
+    public bool OffOnLock { get; set; } = true;          // screen goes dark while the PC is locked or asleep
+    public bool DimEnabled { get; set; }                 // dim on a daily schedule
+    public string DimFrom { get; set; } = "22:00";
+    public string DimTo { get; set; } = "07:00";
+    public int DimPercent { get; set; } = 25;            // brightness during the dim window, as a percent of the normal brightness
+    public bool RotateEnabled { get; set; }              // cycle through RotateThemes
+    public int RotateSeconds { get; set; } = 30;
+    public List<string> RotateThemes { get; set; } = new();
+    public string WeatherCity { get; set; } = "";
+    public int PomodoroWork { get; set; } = 25;
+    public int PomodoroBreak { get; set; } = 5;
+    public bool UpdateCheck { get; set; } = true;
     public int GameFps { get; set; } = 10;               // render rate cap while a game is running (the USB link decides the real rate)
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BetterTurmo");
@@ -153,7 +165,7 @@ public static partial class Themes
         wide.Widgets.AddRange(Block(250, 80, 210, "RAM", "ram.load", "#78DC8C"));
         wide.Widgets.AddRange(Block(20, 196, 210, "GPU", "gpu.load", "#FFAA46", "gpu.temp", "{0:F0}°C"));
         wide.Widgets.AddRange(Block(250, 196, 210, "VRAM", "gpu.vram", "#BE78FF"));
-        var all = new List<Theme> { ConsoleTheme(), ConsoleTheme(true), RaceDash(), TruckNav(), RouteAdvisor(), MinecraftMap(), MinecraftQuests(), classic, rings, graphs, wide };
+        var all = new List<Theme> { ConsoleTheme(), ConsoleTheme(true), RaceDash(), TruckNav(), RouteAdvisor(), MinecraftMap(), MinecraftQuests(), NowPlaying(), Desk(), classic, rings, graphs, wide };
         foreach (var t in all) t.BuiltIn = true;
         return all;
     }

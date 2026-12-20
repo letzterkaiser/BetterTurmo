@@ -19,6 +19,7 @@ public partial class App : Application
         Directory.CreateDirectory(dir);
         Sensors.Update();
         for (int i = 0; i < 30; i++) { Thread.Sleep(120); Sensors.Update(); }   // some real history for the graphs
+        MediaSource.EnsureNoArt();
         SimHubSource.Demo = true; SimHubSource.Instance.FillDemo(3.2); Sensors.MergeGame();   // sample race data so the Race Dash can be seen
         // 24 consecutive Race Dash frames (0.12 s apart, about what the link manages) to estimate how much changes per frame
         var rd = Themes.RaceDash();

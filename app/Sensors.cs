@@ -13,14 +13,15 @@ public class SensorInfo
 // Built-in sensors, no external tools. shortcut: GPU is NVIDIA-only (NVML); CPU temp needs a kernel driver, not included.
 public static class Sensors
 {
-    public static readonly List<SensorInfo> All = new()
+    public static readonly List<SensorInfo> All = new List<SensorInfo>
     {
         new("cpu.load", "CPU load", "%", 100), new("cpu.temp", "CPU temperature", "°C", 100),
         new("cpu.power", "CPU power", "W", 200), new("cpu.clock", "CPU clock", "MHz", 6000),
         new("ram.load", "RAM load", "%", 100), new("ram.used", "RAM used", "GB", 64), new("ram.total", "RAM total", "GB", 64),
         new("gpu.load", "GPU load", "%", 100), new("gpu.temp", "GPU temperature", "°C", 100), new("gpu.vram", "VRAM load", "%", 100),
         new("gpu.power", "GPU power", "W", 400), new("net.down", "Download", "MB/s", 100), new("net.up", "Upload", "MB/s", 100),
-        new("disk.c", "Disk C: used", "%", 100),
+        new("disk.c", "Disk C: used", "%", 100), new("disk.temp", "Hottest disk", "°C", 100),
+        new("fan.cpu", "CPU fan", "rpm", 3000), new("fan.gpu", "GPU fan", "rpm", 3000),
 
         // Racing data (from SimHub, so any game SimHub supports fills these). Speed in km/h.
         new("race.speed", "Speed", "km/h", 350, "Race"), new("race.rpm", "Engine RPM", "rpm", 10000, "Race"),
@@ -55,8 +56,18 @@ public static class Sensors
         new("quest.ch3.name", "Chapter 3 name", "", 0, "Quests", true), new("quest.ch3.prog", "Chapter 3 progress", "", 0, "Quests", true), new("quest.ch3.pct", "Chapter 3 (%)", "%", 100, "Quests"),
         new("quest.ch4.name", "Chapter 4 name", "", 0, "Quests", true), new("quest.ch4.prog", "Chapter 4 progress", "", 0, "Quests", true), new("quest.ch4.pct", "Chapter 4 (%)", "%", 100, "Quests"),
         new("quest.next1", "Next quest 1", "", 0, "Quests", true), new("quest.next2", "Next quest 2", "", 0, "Quests", true), new("quest.next3", "Next quest 3", "", 0, "Quests", true),
+        // Now playing (Windows media controls), weather (Open-Meteo) and the focus timer
+        new("media.title", "Song title", "", 0, "Media", true), new("media.artist", "Artist", "", 0, "Media", true), new("media.state", "Playing or paused", "", 0, "Media", true),
+        new("media.pos", "Song position", "", 0, "Media", true), new("media.pct", "Song progress", "%", 100, "Media"), new("media.playing", "Music playing", "", 1, "Media"),
+        new("weather.temp", "Temperature outside", "°C", 50, "Weather"), new("weather.feels", "Feels like", "°C", 50, "Weather"), new("weather.wind", "Wind", "km/h", 100, "Weather"),
+        new("weather.hi", "Today's high", "°C", 50, "Weather"), new("weather.lo", "Today's low", "°C", 50, "Weather"),
+        new("weather.desc", "Weather", "", 0, "Weather", true), new("weather.city", "Weather city", "", 0, "Weather", true),
+        new("timer.text", "Timer", "", 0, "Timer", true), new("timer.phase", "Timer phase", "", 0, "Timer", true),
+        new("timer.pct", "Timer progress", "%", 100, "Timer"), new("timer.running", "Timer running", "", 1, "Timer"),
         new("game.name", "Game", "", 0, "Game", true), new("game.live", "Game running", "", 1, "Game"),
-    };
+    }.Concat(Enumerable.Range(1, MaxCores).Select(i => new SensorInfo($"cpu.core{i}", $"CPU thread {i} load", "%", 100))).ToList();
+
+    public const int MaxCores = 32;
 
     public static readonly Dictionary<string, double> Value = new();
     public static readonly Dictionary<string, string> Text = new();   // string-valued sensors (gear, lap times, game name)
@@ -76,6 +87,22 @@ public static class Sensors
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetMemoryInfo(IntPtr h, out Mem m);
     [DllImport("nvml.dll")] static extern int nvmlDeviceGetPowerUsage(IntPtr h, out uint mw);
     static IntPtr dev; static bool nvTried, nvOk;
+    public static bool NvOk => nvOk;   // NVIDIA card read through NVML; when false the hardware thread may supply GPU values instead
+
+    // Per-processor times from ntdll (no administrator needed). Each record is 48 bytes: idle, kernel (includes idle), user, dpc, interrupt, count.
+    [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int cls, byte[] buf, int len, out int ret);
+    static byte[] coreBuf = new byte[48 * MaxCores]; static long[] coreBusy = new long[MaxCores], coreTotal = new long[MaxCores];
+    static void UpdateCores()
+    {
+        if (NtQuerySystemInformation(8, coreBuf, coreBuf.Length, out int got) != 0) return;
+        for (int i = 0; i < Math.Min(got / 48, MaxCores); i++)
+        {
+            long idle = BitConverter.ToInt64(coreBuf, i * 48), kern = BitConverter.ToInt64(coreBuf, i * 48 + 8), user = BitConverter.ToInt64(coreBuf, i * 48 + 16);
+            long total = kern + user, busy = total - idle, dt = total - coreTotal[i];
+            if (coreTotal[i] != 0 && dt > 0) Set($"cpu.core{i + 1}", 100.0 * (busy - coreBusy[i]) / dt);
+            coreBusy[i] = busy; coreTotal[i] = total;
+        }
+    }
 
     static long pi, pk, pu;
     static long netRx, netTx; static DateTime netAt;
@@ -108,6 +135,7 @@ public static class Sensors
             All.Find(s => s.Key == "ram.used").Max = Math.Round(total);
         }
 
+        UpdateCores();
         DriverSensors.CopyTo(Set);   // CPU temperature, power and clock (only when running elevated with the driver)
         MergeGame();
 

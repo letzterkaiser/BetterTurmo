@@ -478,6 +478,50 @@ public static class EditorSelfCheck
         Check(tnv.Widgets.Where(x => x.Type is "text" or "clock").All(x => x.FontSize >= 11), "truck nav: no text under 11 px");
         Check(SimHubSource.TruckKeys.All(k => Sensors.Info(k) != null), "truck: every polled key is a known sensor");
 
+        {   // schedule, rotation, update, timer, weather and now-playing helpers
+            var T = (int h, int m) => new TimeSpan(h, m, 0);
+            Check(Auto.InWindow(T(23, 0), "22:00", "07:00") && Auto.InWindow(T(3, 0), "22:00", "07:00") && !Auto.InWindow(T(12, 0), "22:00", "07:00") && !Auto.InWindow(T(7, 0), "22:00", "07:00"), "dim: a window that crosses midnight (end is exclusive)");
+            Check(Auto.InWindow(T(13, 0), "12:00", "14:00") && !Auto.InWindow(T(14, 0), "12:00", "14:00") && !Auto.InWindow(T(1, 0), "x", "y") && !Auto.InWindow(T(1, 0), "10:00", "10:00"), "dim: same-day window, bad or equal times mean never");
+            var names = new List<string> { "a", "b", "c" };
+            Check(Auto.Next(names, "a") == "b" && Auto.Next(names, "c") == "a" && Auto.Next(names, "a", -1) == "c" && Auto.Next(names, "zz") == "a" && Auto.Next(names, "zz", -1) == "c" && Auto.Next(new List<string>(), "a") == null,
+                "rotation: next and previous wrap around, an unknown theme starts at the edge, an empty list gives nothing");
+            var ver = new Version(1, 0, 1, 0);
+            Check(Auto.IsNewer("v1.0.2", ver) && !Auto.IsNewer("v1.0.1", ver) && !Auto.IsNewer("0.9.9", ver) && Auto.IsNewer("1.1.0-rc1", ver) && !Auto.IsNewer("garbage", ver) && !Auto.IsNewer(null, ver), "update: only a higher version counts");
+            Check(Auto.Clip("short", 24) == "short" && Auto.Clip(new string('x', 40), 24).Length == 24 && Auto.Clip(null, 5) == "", "clip: long text is cut to the length");
+
+            var pm = new Pomodoro { WorkMin = 1, BreakMin = 1 }; string msg = null; pm.PhaseChanged += m => msg = m;
+            Check(pm.Phase == "READY" && pm.Clock == "01:00" && pm.Percent == 0, "timer: ready shows the full focus time");
+            pm.Toggle(); long now = 1000; pm.last = now; for (int i = 0; i < 6; i++) pm.Tick(now += 5000);
+            Check(pm.Phase == "FOCUS" && pm.Clock == "00:30" && Math.Abs(pm.Percent - 50) < 1e-9, "timer: half way after 30 s");
+            for (int i = 0; i < 6; i++) pm.Tick(now += 5000);
+            Check(pm.Phase == "BREAK" && pm.Clock == "01:00" && msg == "Break time", "timer: focus ends into a break");
+            pm.Tick(now + 3_600_000); Check(pm.Phase == "BREAK" && pm.Clock == "00:55", "timer: a long gap (sleep) counts as five seconds");
+            pm.Toggle(); Check(pm.Phase == "PAUSED", "timer: pause"); pm.Reset(); Check(pm.Phase == "READY" && pm.Clock == "01:00", "timer: reset");
+
+            var wn = new Dictionary<string, double>(); var wt = new Dictionary<string, string>();
+            Check(WeatherSource.Parse("{\"current\":{\"temperature_2m\":5.2,\"apparent_temperature\":2.7,\"weather_code\":3,\"wind_speed_10m\":5.3},\"daily\":{\"temperature_2m_max\":[6.2],\"temperature_2m_min\":[3.3]}}", wn, wt)
+                && wn["weather.temp"] == 5.2 && wn["weather.feels"] == 2.7 && wn["weather.wind"] == 5.3 && wn["weather.hi"] == 6.2 && wn["weather.lo"] == 3.3 && wt["weather.desc"] == "Overcast", "weather: current values, today's high and low, code text");
+            wn.Clear(); wt.Clear();
+            Check(WeatherSource.Parse("{\"current\":{\"temperature_2m\":1,\"apparent_temperature\":1,\"weather_code\":95,\"wind_speed_10m\":1}}", wn, wt) && !wn.ContainsKey("weather.hi") && wt["weather.desc"] == "Thunderstorm", "weather: no daily block is fine");
+            Check(!WeatherSource.Parse("{}", wn, wt) && !WeatherSource.Parse("junk", wn, wt) && WeatherSource.Describe(1234) == "Unknown", "weather: garbage is rejected, unknown codes say so");
+
+            var mn = new Dictionary<string, double>(); var mt = new Dictionary<string, string>();
+            MediaSource.Format("Song", "Band", true, TimeSpan.FromSeconds(75), TimeSpan.FromSeconds(300), (k, v) => mn[k] = v, (k, v) => mt[k] = v);
+            Check(mt["media.pos"] == "1:15 / 5:00" && mn["media.pct"] == 25 && mt["media.state"] == "PLAYING" && mn["media.playing"] == 1 && mt["media.title"] == "Song", "now playing: position, progress and state");
+            MediaSource.Format("Song", "", false, TimeSpan.FromSeconds(400), TimeSpan.Zero, (k, v) => mn[k] = v, (k, v) => mt[k] = v);
+            Check(mt["media.pos"] == "6:40" && mn["media.pct"] == 0 && mt["media.state"] == "PAUSED", "now playing: no duration shows only the position");
+            MediaSource.Format("", "", false, TimeSpan.Zero, TimeSpan.Zero, (k, v) => mn[k] = v, (k, v) => mt[k] = v);
+            Check(mt["media.title"] == "Nothing playing" && mt["media.state"] == "" && mn["media.playing"] == 0, "now playing: nothing playing");
+
+            foreach (var th in new[] { Themes.NowPlaying(), Themes.Desk() })
+            {
+                foreach (var wd in th.Widgets.Where(x => !string.IsNullOrEmpty(x.Source) && x.Type != "image")) Check(Sensors.Info(wd.Source) != null, th.Name + " sensor exists: " + wd.Source);
+                Check(th.Widgets.Where(x => x.Type is "text" or "clock").All(x => x.FontSize >= 11), th.Name + ": no text under 11 px");
+            }
+            Check(Environment.ExpandEnvironmentVariables(Themes.NowPlaying().Widgets.First(x => x.Type == "image").Source) == MediaSource.ArtPath, "now playing: the photo widget reads the file the source writes");
+            Check(Sensors.Info("cpu.core32") != null && Sensors.Info("cpu.core33") == null, "per-core load sensors: 32 threads");
+        }
+
         // every built-in theme survives a JSON round trip
         foreach (var t in Themes.BuiltIn())
         {

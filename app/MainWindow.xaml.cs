@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using Microsoft.Win32;
 namespace BetterTurmo;
 
@@ -18,6 +20,11 @@ public partial class MainWindow : Window
     Theme current;
     bool loading = true, exiting;
     System.Windows.Forms.NotifyIcon tray;
+    readonly DispatcherTimer rotateTimer = new();
+    bool locked, asleep;   // the screen goes dark while either is true (when the setting is on)
+    IntPtr hwnd;
+    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
+    [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
 
     // While the editor is open with "Show on screen" on, the screen shows the theme being edited.
     // Priority: the theme being edited (when "On screen" is on), then the race theme while a real game runs, then the chosen theme.
@@ -59,15 +66,27 @@ public partial class MainWindow : Window
         QuestSource.Instance.Start();
         ScaleSlider.Value = Math.Round(Math.Max(1, Math.Min(2, cfg.UiScale)) * 100); ApplyScale();
         PreviewKeyDown += OnScaleKeys;
-        if (cfg.CpuSensors) DriverSensors.Start();
+        DriverSensors.Start(cfg.CpuSensors);
+        MediaSource.EnsureNoArt(); MediaSource.Instance.Start();
+        WeatherSource.Instance.Start(cfg.WeatherCity);
+        Pomodoro.Instance.WorkMin = cfg.PomodoroWork; Pomodoro.Instance.BreakMin = cfg.PomodoroBreak;
+        Pomodoro.Instance.PhaseChanged += msg => tray?.ShowBalloonTip(5000, "BetterTurmo timer", msg, System.Windows.Forms.ToolTipIcon.Info);
+        Updates.Found += () => Dispatcher.BeginInvoke(() => tray?.ShowBalloonTip(8000, "BetterTurmo update", "Version " + Updates.Latest.TrimStart('v') + " is available (see Settings).", System.Windows.Forms.ToolTipIcon.Info));
+        if (cfg.UpdateCheck) Updates.Start();
+        OffLockBox.IsChecked = cfg.OffOnLock; DimBox.IsChecked = cfg.DimEnabled; DimFromBox.Text = cfg.DimFrom; DimToBox.Text = cfg.DimTo; DimPctBox.Text = cfg.DimPercent.ToString();
+        RotateBox.IsChecked = cfg.RotateEnabled; RotateSecBox.Text = cfg.RotateSeconds.ToString(); CityBox.Text = cfg.WeatherCity;
+        WorkBox.Text = cfg.PomodoroWork.ToString(); BreakBox.Text = cfg.PomodoroBreak.ToString(); UpdateBox.IsChecked = cfg.UpdateCheck;
         if (Elevation.IsAdmin && cfg.StartWithWindows) AutoStart.Apply(true, cfg.StartInTray);   // move a plain Run entry to the elevated logon task
         ReloadThemes(cfg.Theme);
         loading = false;
         UpdateLabels(); ApplyLink();
 
-        sensorTimer.Tick += (s, e) => Sensors.Update(); sensorTimer.Start();
+        sensorTimer.Tick += (s, e) => { Sensors.Update(); ApplyLink(); }; sensorTimer.Start();   // ApplyLink also moves the dim schedule along
         renderTimer.Tick += Tick; SetFps(); renderTimer.Start();
+        rotateTimer.Tick += (s, e) => { if (!gameShown && !(PageEditor.Visibility == Visibility.Visible && PageEditor.IsLoadedOnce && PageEditor.Live)) StepTheme(1, true); }; UpdateRotate();
         SetupTray();
+        SetupPowerEvents();
+        SetupHotkeys();
     }
 
     // (Re)reads built-in and saved themes, then keeps or picks the selected one.
@@ -80,6 +99,12 @@ public partial class MainWindow : Window
         current = themes.Find(t => t.Name == select) ?? themes.Find(t => t.Name == current?.Name) ?? themes.Find(t => t.Name == cfg.Theme) ?? themes[0];
         ThemeBox.SelectedItem = current.Name;
         BuildGallery();
+        RotateList.Children.Clear();
+        foreach (var t in themes)
+        {
+            var cb = new CheckBox { Content = t.Name, IsChecked = cfg.RotateThemes.Contains(t.Name), Margin = new Thickness(0, 2, 0, 0) };
+            System.Windows.Automation.AutomationProperties.SetName(cb, "Include in rotation: " + t.Name); cb.Click += Rotate_Changed; RotateList.Children.Add(cb);
+        }
         GameThemeBox.Items.Clear();
         foreach (var t in themes) GameThemeBox.Items.Add(t.Name);
         GameThemeBox.SelectedItem = cfg.GameTheme;
@@ -125,7 +150,12 @@ public partial class MainWindow : Window
         else SimPortBox.Text = cfg.SimHubPort.ToString();
     }
 
-    void ApplyLink() { var t = ActiveTheme; link.Configure(t.Width > t.Height, cfg.Invert, cfg.Mirror, cfg.Brightness); }
+    // What the backlight should be right now: dark while locked or asleep, dimmed inside the schedule window, else the chosen brightness.
+    int Bright() =>
+        cfg.OffOnLock && (locked || asleep) ? 0 :
+        cfg.DimEnabled && Auto.InWindow(DateTime.Now.TimeOfDay, cfg.DimFrom, cfg.DimTo) ? Math.Max(5, cfg.Brightness * cfg.DimPercent / 100) : cfg.Brightness;
+
+    void ApplyLink() { var t = ActiveTheme; link.Configure(t.Width > t.Height, cfg.Invert, cfg.Mirror, Bright()); }
 
     void Tick(object s, EventArgs e)
     {
@@ -157,7 +187,14 @@ public partial class MainWindow : Window
     {
         if (PageSettings.Visibility == Visibility.Visible) SimStatus.Text = SimHubSource.Instance.Status + "\n" + JourneyMapSource.Instance.Status + "\n" + QuestSource.Instance.Status;
         if (PageSettings.Visibility == Visibility.Visible)
-            CpuStatus.Text = $"Administrator: {(Elevation.IsAdmin ? "yes" : "no")}   ·   {(cfg.CpuSensors ? DriverSensors.Status : "off")}";
+            CpuStatus.Text = $"Administrator: {(Elevation.IsAdmin ? "yes" : "no")}   ·   {DriverSensors.Status}";
+        if (PageSettings.Visibility == Visibility.Visible)
+        {
+            WeatherStatus.Text = WeatherSource.Instance.Status + "\n" + MediaSource.Instance.Status;
+            var pm = Pomodoro.Instance; TimerLbl.Text = pm.Clock + "  " + pm.Phase; TimerBtn.Content = pm.Running ? "Pause" : "Start";
+            UpdateText.Text = $"BetterTurmo {System.Reflection.Assembly.GetEntryAssembly().GetName().Version.ToString(3)} · {Updates.Status}";
+            UpdateBtn.Visibility = Updates.Latest != null ? Visibility.Visible : Visibility.Collapsed;
+        }
         StatusText.Text = link.Status;
         Dot.Fill = link.Connected ? new SolidColorBrush(Color.FromRgb(0x30, 0xA4, 0x6C)) : new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
     }
@@ -223,8 +260,77 @@ public partial class MainWindow : Window
                 MessageBox.Show(this, "The permission prompt was declined, so CPU sensors stay off for now.", "CPU sensors");
             }
         }
-        else if (cfg.CpuSensors) DriverSensors.Start();
-        else DriverSensors.Stop();
+        else { DriverSensors.Stop(); DriverSensors.Start(cfg.CpuSensors); }
+    }
+
+    // ---- screen power, rotation, weather, timer, updates (Settings page handlers)
+    void Screen_Changed(object s, RoutedEventArgs e)
+    {
+        if (loading) return;
+        cfg.OffOnLock = OffLockBox.IsChecked == true; cfg.DimEnabled = DimBox.IsChecked == true;
+        if (TimeSpan.TryParse(DimFromBox.Text.Trim(), out var f) && f < TimeSpan.FromDays(1)) cfg.DimFrom = f.ToString(@"hh\:mm"); DimFromBox.Text = cfg.DimFrom;
+        if (TimeSpan.TryParse(DimToBox.Text.Trim(), out var t) && t < TimeSpan.FromDays(1)) cfg.DimTo = t.ToString(@"hh\:mm"); DimToBox.Text = cfg.DimTo;
+        if (int.TryParse(DimPctBox.Text.Trim(), out var p) && p is >= 5 and <= 100) cfg.DimPercent = p; DimPctBox.Text = cfg.DimPercent.ToString();
+        cfg.Save(); ApplyLink();
+    }
+
+    void Rotate_Changed(object s, RoutedEventArgs e)
+    {
+        if (loading) return;
+        cfg.RotateEnabled = RotateBox.IsChecked == true;
+        if (int.TryParse(RotateSecBox.Text.Trim(), out var n) && n is >= 5 and <= 3600) cfg.RotateSeconds = n; RotateSecBox.Text = cfg.RotateSeconds.ToString();
+        cfg.RotateThemes = RotateList.Children.OfType<CheckBox>().Where(c => c.IsChecked == true).Select(c => (string)c.Content).ToList();
+        cfg.Save(); UpdateRotate();
+    }
+
+    void UpdateRotate() { rotateTimer.Stop(); rotateTimer.Interval = TimeSpan.FromSeconds(Math.Max(5, cfg.RotateSeconds)); if (cfg.RotateEnabled) rotateTimer.Start(); }
+
+    // Next (or previous) theme: from the ticked ones when rotating, otherwise from all of them.
+    void StepTheme(int step, bool fromTicked = false)
+    {
+        var names = themes.Select(t => t.Name).ToList();
+        var ticked = cfg.RotateThemes.Where(names.Contains).ToList();
+        var pick = Auto.Next(fromTicked || ticked.Count > 0 ? ticked : names, current.Name, step);
+        if (pick != null) SelectTheme(themes.Find(t => t.Name == pick));
+    }
+
+    void City_Changed(object s, RoutedEventArgs e) { cfg.WeatherCity = CityBox.Text.Trim(); cfg.Save(); WeatherSource.Instance.City = cfg.WeatherCity; }
+
+    void Timer_Changed(object s, RoutedEventArgs e)
+    {
+        if (int.TryParse(WorkBox.Text.Trim(), out var w) && w is >= 1 and <= 59) cfg.PomodoroWork = w; WorkBox.Text = cfg.PomodoroWork.ToString();
+        if (int.TryParse(BreakBox.Text.Trim(), out var b) && b is >= 1 and <= 59) cfg.PomodoroBreak = b; BreakBox.Text = cfg.PomodoroBreak.ToString();
+        Pomodoro.Instance.WorkMin = cfg.PomodoroWork; Pomodoro.Instance.BreakMin = cfg.PomodoroBreak; cfg.Save();
+    }
+    void TimerToggle_Click(object s, RoutedEventArgs e) => Pomodoro.Instance.Toggle();
+    void TimerReset_Click(object s, RoutedEventArgs e) => Pomodoro.Instance.Reset();
+
+    void Update_Changed(object s, RoutedEventArgs e) { cfg.UpdateCheck = UpdateBox.IsChecked == true; cfg.Save(); if (cfg.UpdateCheck) Updates.Start(); }
+    void UpdatePage_Click(object s, RoutedEventArgs e) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute = true }); } catch { } }
+
+    void SetupPowerEvents()
+    {
+        SystemEvents.SessionSwitch += OnSession; SystemEvents.PowerModeChanged += OnPower;
+    }
+    void OnSession(object s, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.SessionUnlock) Dispatcher.BeginInvoke(() => { locked = e.Reason == SessionSwitchReason.SessionLock; ApplyLink(); });
+    }
+    void OnPower(object s, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode is PowerModes.Suspend or PowerModes.Resume) Dispatcher.BeginInvoke(() => { asleep = e.Mode == PowerModes.Suspend; ApplyLink(); });
+    }
+
+    // Ctrl+Alt+Shift + Right / Left: next / previous theme from anywhere.
+    void SetupHotkeys()
+    {
+        hwnd = new WindowInteropHelper(this).EnsureHandle();
+        HwndSource.FromHwnd(hwnd).AddHook((IntPtr h, int msg, IntPtr w, IntPtr l, ref bool handled) =>
+        {
+            if (msg == 0x0312) { StepTheme(w.ToInt32() == 1 ? 1 : -1); handled = true; }   // WM_HOTKEY
+            return IntPtr.Zero;
+        });
+        RegisterHotKey(hwnd, 1, 0x0001 | 0x0002 | 0x0004, 0x27); RegisterHotKey(hwnd, 2, 0x0001 | 0x0002 | 0x0004, 0x25);   // a taken combination simply fails to register
     }
 
     void InstallPawn_Click(object s, RoutedEventArgs e)
@@ -262,6 +368,16 @@ public partial class MainWindow : Window
         tray.DoubleClick += (s, e) => ShowMain();
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (s, e) => ShowMain());
+        var themeMenu = new System.Windows.Forms.ToolStripMenuItem("Theme");
+        var timerMenu = new System.Windows.Forms.ToolStripMenuItem("Timer");
+        timerMenu.DropDownItems.Add("Start / pause", null, (s, e) => Pomodoro.Instance.Toggle());
+        timerMenu.DropDownItems.Add("Reset", null, (s, e) => Pomodoro.Instance.Reset());
+        menu.Opening += (s, e) =>
+        {
+            themeMenu.DropDownItems.Clear();   // rebuilt each time: themes can be added or deleted while the app runs
+            foreach (var t in themes) { var th = t; themeMenu.DropDownItems.Add(new System.Windows.Forms.ToolStripMenuItem(t.Name, null, (a, b) => SelectTheme(th)) { Checked = t == current }); }
+        };
+        menu.Items.Add(themeMenu); menu.Items.Add(timerMenu);
         menu.Items.Add("Exit", null, (s, e) =>
         {
             if (PageEditor.IsLoadedOnce && PageEditor.Model.Dirty) ShowMain();   // so the "save changes?" question is visible
@@ -276,7 +392,7 @@ public partial class MainWindow : Window
     {
         if (!exiting) { e.Cancel = true; Hide(); return; }
         if (!PageEditor.ConfirmLeave()) { e.Cancel = true; exiting = false; return; }
-        renderTimer.Stop(); sensorTimer.Stop(); DriverSensors.Stop(); SimHubSource.Instance.Stop(); JourneyMapSource.Instance.Stop(); QuestSource.Instance.Stop(); WebCapture.Close(); link.Stop(); tray.Visible = false; tray.Dispose();
+        renderTimer.Stop(); sensorTimer.Stop(); rotateTimer.Stop(); SystemEvents.SessionSwitch -= OnSession; SystemEvents.PowerModeChanged -= OnPower; UnregisterHotKey(hwnd, 1); UnregisterHotKey(hwnd, 2); DriverSensors.Stop(); MediaSource.Instance.Stop(); WeatherSource.Instance.Stop(); SimHubSource.Instance.Stop(); JourneyMapSource.Instance.Stop(); QuestSource.Instance.Stop(); WebCapture.Close(); link.Stop(); tray.Visible = false; tray.Dispose();
         base.OnClosing(e);
     }
 }

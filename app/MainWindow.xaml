@@ -88,7 +88,7 @@
             <local:EditorView x:Name="PageEditor" Visibility="Collapsed"/>
 
             <!-- Settings -->
-            <StackPanel x:Name="PageSettings" Visibility="Collapsed" MaxWidth="520" HorizontalAlignment="Left">
+            <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel MaxWidth="520" HorizontalAlignment="Left" Margin="0,0,16,0">
                 <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,14"/>
                 <CheckBox x:Name="AutoStartBox" Content="Start with Windows" Click="Auto_Changed"/>
                 <CheckBox x:Name="TrayBox" Content="Start minimised to the tray" Click="Auto_Changed"/>
@@ -122,17 +122,70 @@
                 </StackPanel>
                 <TextBlock x:Name="SimStatus" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,6,0,0"/>
 
-                <TextBlock Text="CPU SENSORS" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
-                <CheckBox x:Name="CpuBox" Content="Read CPU temperature, power and clock" Click="Cpu_Changed"/>
+                <TextBlock Text="HARDWARE SENSORS" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
+                <CheckBox x:Name="CpuBox" Content="Read CPU temperature, power and clock, fans and disk temperature" Click="Cpu_Changed"/>
                 <TextBlock Foreground="{StaticResource Dim}" TextWrapping="Wrap" FontSize="12"
-                           Text="Windows doesn't expose these for your CPU, so BetterTurmo uses LibreHardwareMonitor. That needs two things: BetterTurmo runs as administrator (one prompt when it starts), and the signed PawnIO driver is installed once."/>
+                           Text="Windows doesn't expose these, so BetterTurmo uses LibreHardwareMonitor. That needs two things: BetterTurmo runs as administrator (one prompt when it starts), and the signed PawnIO driver is installed once. AMD and Intel graphics cards are read without either."/>
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
                     <Button x:Name="InstallBtn" Content="Install PawnIO driver…" Click="InstallPawn_Click"/>
                 </StackPanel>
                 <TextBlock x:Name="CpuStatus" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap"/>
+
+                <TextBlock Text="SCREEN POWER" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
+                <CheckBox x:Name="OffLockBox" Content="Turn the screen off while the PC is locked or asleep" Click="Screen_Changed"/>
+                <CheckBox x:Name="DimBox" Content="Dim the screen on a schedule" Click="Screen_Changed" Margin="0,6,0,0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="From" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="DimFromBox" Width="72" LostFocus="Screen_Changed" AutomationProperties.Name="Dim from (hours:minutes)"/>
+                    <TextBlock Text="to" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                    <TextBox x:Name="DimToBox" Width="72" LostFocus="Screen_Changed" AutomationProperties.Name="Dim until (hours:minutes)"/>
+                    <TextBlock Text="at" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="10,0,6,0"/>
+                    <TextBox x:Name="DimPctBox" Width="56" LostFocus="Screen_Changed" AutomationProperties.Name="Dimmed brightness in percent"/>
+                    <TextBlock Text="% of normal brightness" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+
+                <TextBlock Text="THEME ROTATION" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
+                <CheckBox x:Name="RotateBox" Content="Cycle through the ticked themes" Click="Rotate_Changed"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="Switch every" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="RotateSecBox" Width="64" LostFocus="Rotate_Changed" AutomationProperties.Name="Seconds between themes"/>
+                    <TextBlock Text="seconds" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+                <StackPanel x:Name="RotateList" Margin="0,6,0,0"/>
+                <TextBlock Foreground="{StaticResource Dim}" TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0"
+                           Text="Ctrl+Alt+Shift+Right and Ctrl+Alt+Shift+Left switch to the next and previous theme at any time, and the tray icon has a Theme list. Mixing portrait and landscape themes makes the screen re-orient (about 1.5 seconds)."/>
+
+                <TextBlock Text="WEATHER AND TIMER" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="City" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Width="90"/>
+                    <TextBox x:Name="CityBox" Width="220" LostFocus="City_Changed" AutomationProperties.Name="City for the weather"/>
+                </StackPanel>
+                <TextBlock Foreground="{StaticResource Dim}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"
+                           Text="Weather comes from Open-Meteo. Only the city name you type here is sent to it, to look up the location. Leave it empty to turn the weather off."/>
+                <TextBlock x:Name="WeatherStatus" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource Dim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <TextBlock Text="Timer" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Width="90"/>
+                    <TextBox x:Name="WorkBox" Width="56" LostFocus="Timer_Changed" AutomationProperties.Name="Focus minutes"/>
+                    <TextBlock Text="min focus," Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="6,0,6,0"/>
+                    <TextBox x:Name="BreakBox" Width="56" LostFocus="Timer_Changed" AutomationProperties.Name="Break minutes"/>
+                    <TextBlock Text="min break" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button x:Name="TimerBtn" Content="Start" Click="TimerToggle_Click" Width="80" Margin="0,0,6,0"/>
+                    <Button Content="Reset" Click="TimerReset_Click" Width="80"/>
+                    <TextBlock x:Name="TimerLbl" FontFamily="Consolas" Foreground="{StaticResource Dim}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </StackPanel>
+
+                <TextBlock Text="UPDATES" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,22,0,4"/>
+                <CheckBox x:Name="UpdateBox" Content="Check for a new version when BetterTurmo starts" Click="Update_Changed"/>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock x:Name="UpdateText" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                    <Button x:Name="UpdateBtn" Content="Open download page" Click="UpdatePage_Click" Visibility="Collapsed" Margin="12,0,0,0"/>
+                </StackPanel>
+
                 <TextBlock Margin="0,22,0,0" Foreground="{StaticResource Dim}" TextWrapping="Wrap"
                            Text="Closing the window keeps BetterTurmo running in the tray so the screen stays updated. Use the tray icon's Exit to quit."/>
-            </StackPanel>
+            </StackPanel></ScrollViewer>
         </Grid>
     </Grid>
 </Window>

@@ -17,7 +17,7 @@ public interface IGameSource
 
 public static class Games
 {
-    public static readonly IGameSource[] Sources = { SimHubSource.Instance, JourneyMapSource.Instance, QuestSource.Instance };
+    public static readonly IGameSource[] Sources = { SimHubSource.Instance, JourneyMapSource.Instance, QuestSource.Instance, MediaSource.Instance, WeatherSource.Instance, Pomodoro.Instance };
     public static bool Active => Sources.Any(s => s.Active);
     public static bool GameRunning => Sources.Any(s => s.GameRunning);
     public static void CopyTo(Action<string, double> num, Action<string, string> text) { foreach (var s in Sources) s.CopyTo(num, text); }

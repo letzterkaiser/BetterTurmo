@@ -269,4 +269,63 @@ public static partial class Themes
         for (int i = 1; i <= QuestSource.Next; i++) Val(16, 256 + (i - 1) * 20, 448, $"quest.next{i}", "{0}", 14, TEXT);
         return t;
     }
+
+    // Song, artist, progress and album art from Windows' media controls, plus the clock. Titles are clipped to 24 characters by the source so they stay on one line.
+    public static Theme NowPlaying()
+    {
+        const string F = "JetBrainsMono NF, Consolas", GREEN = "#00FF88", MUTED = "#8A8A8A", TEXT = "#E0E0E0";
+        var t = new Theme { Name = "Now Playing", Width = 480, Height = 320, Background = "#050505" };
+        void Txt(double x, double y, double w, string text, double size, string color, bool bold = false, string align = "Left") =>
+            t.Widgets.Add(new Widget { Type = "text", X = x, Y = y, W = w, H = size * 1.4, Text = text, Font = F, FontSize = size, Color = color, Bold = bold, Align = align });
+        void Val(double x, double y, double w, string src, string fmt, double size, string color, bool bold = false, string align = "Left", string name = "") =>
+            t.Widgets.Add(new Widget { Type = "text", X = x, Y = y, W = w, H = size * 1.4, Source = src, Format = fmt, Font = F, FontSize = size, Color = color, Bold = bold, Align = align, Name = name });
+
+        t.Widgets.Add(new Widget { Type = "image", X = 16, Y = 16, W = 176, H = 176, Source = "%APPDATA%\\BetterTurmo\\nowplaying.img", Color2 = "#161616", Name = "Album art" });
+        Txt(208, 16, 256, "NOW PLAYING", 11, MUTED);
+        Val(208, 38, 256, "media.title", "{0}", 17, TEXT, true, name: "Song");
+        Val(208, 68, 256, "media.artist", "{0}", 14, MUTED, name: "Artist");
+        Val(208, 98, 256, "media.state", "{0}", 11, MUTED, name: "Playing or paused");
+        t.Widgets.Add(new Widget { Type = "bar", X = 208, Y = 166, W = 256, H = 6, Source = "media.pct", Color = GREEN, Color2 = "#161616", Radius = 3, Name = "Progress" });
+        Val(208, 176, 256, "media.pos", "{0}", 14, TEXT, name: "Position");
+
+        t.Widgets.Add(new Widget { Type = "rect", X = 16, Y = 212, W = 448, H = 1, Color = "#1F1F1F", Radius = 0 });
+        t.Widgets.Add(new Widget { Type = "clock", X = 16, Y = 226, W = 220, H = 76, Format = "HH:mm", Font = F, FontSize = 56, Color = TEXT, Bold = true });
+        t.Widgets.Add(new Widget { Type = "clock", X = 240, Y = 238, W = 224, H = 24, Format = "dddd", Font = F, FontSize = 17, Color = TEXT, Bold = true, Align = "Right" });
+        t.Widgets.Add(new Widget { Type = "clock", X = 240, Y = 266, W = 224, H = 20, Format = "d MMMM yyyy", Font = F, FontSize = 14, Color = MUTED, Align = "Right" });
+        return t;
+    }
+
+    // Desk: clock, weather outside, the focus timer as a ring, and three load bars.
+    public static Theme Desk()
+    {
+        const string F = "JetBrainsMono NF, Consolas", GREEN = "#00FF88", MUTED = "#8A8A8A", TEXT = "#E0E0E0";
+        var t = new Theme { Name = "Desk", Width = 480, Height = 320, Background = "#050505" };
+        void Txt(double x, double y, double w, string text, double size, string color, bool bold = false, string align = "Left") =>
+            t.Widgets.Add(new Widget { Type = "text", X = x, Y = y, W = w, H = size * 1.4, Text = text, Font = F, FontSize = size, Color = color, Bold = bold, Align = align });
+        void Val(double x, double y, double w, string src, string fmt, double size, string color, bool bold = false, string align = "Left", double warn = 0, double crit = 0, string name = "") =>
+            t.Widgets.Add(new Widget { Type = "text", X = x, Y = y, W = w, H = size * 1.4, Source = src, Format = fmt, Font = F, FontSize = size, Color = color, Bold = bold, Align = align, Warn = warn, Crit = crit, Name = name });
+
+        t.Widgets.Add(new Widget { Type = "clock", X = 16, Y = 6, W = 270, H = 84, Format = "HH:mm", Font = F, FontSize = 64, Color = TEXT, Bold = true });
+        t.Widgets.Add(new Widget { Type = "clock", X = 16, Y = 92, W = 270, H = 20, Format = "dddd, d MMMM", Font = F, FontSize = 14, Color = MUTED });
+
+        Val(290, 12, 174, "weather.city", "{0}", 11, MUTED, false, "Right");
+        Val(290, 26, 174, "weather.temp", "{0:F0}°", 44, TEXT, true, "Right", name: "Temperature");
+        Val(290, 88, 174, "weather.desc", "{0}", 12, TEXT, false, "Right", name: "Weather");
+        Val(290, 108, 96, "weather.hi", "H {0:F0}°", 13, TEXT, false, "Right", name: "High");
+        Val(388, 108, 76, "weather.lo", "L {0:F0}°", 13, MUTED, false, "Right", name: "Low");
+
+        t.Widgets.Add(new Widget { Type = "rect", X = 16, Y = 134, W = 448, H = 1, Color = "#1F1F1F", Radius = 0 });
+        t.Widgets.Add(new Widget { Type = "ring", X = 16, Y = 150, W = 150, H = 150, Source = "timer.pct", Color = GREEN, Color2 = "#161616", Thickness = 12, Name = "Timer ring" });
+        Val(16, 208, 150, "timer.text", "{0}", 28, TEXT, true, "Center", name: "Timer");
+        Val(16, 246, 150, "timer.phase", "{0}", 11, MUTED, false, "Center", name: "Timer phase");
+
+        void Row(double y, string label, string src)
+        {
+            Txt(190, y, 100, label, 11, MUTED);
+            Val(364, y - 3, 100, src, "{0:F0}%", 14, TEXT, true, "Right", 80, 95);
+            t.Widgets.Add(new Widget { Type = "bar", X = 190, Y = y + 22, W = 274, H = 8, Source = src, Color = GREEN, Color2 = "#161616", Radius = 4 });
+        }
+        Row(156, "CPU", "cpu.load"); Row(208, "GPU", "gpu.load"); Row(260, "MEMORY", "ram.load");
+        return t;
+    }
 }

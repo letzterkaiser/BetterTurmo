@@ -8,12 +8,21 @@ A free replacement for the vendor TURMO app, for the 3.5" USB secondary display 
 |---|---|---|---|
 | <img src="docs/console.png" width="220"> | <img src="docs/race-dash.png" width="220"> | <img src="docs/truck-nav.png" width="220"> | <img src="docs/minecraft-quests.png" width="220"> |
 
+| Now playing | Desk (clock, weather, timer) |
+|---|---|
+| <img src="docs/now-playing.png" width="220"> | <img src="docs/desk.png" width="220"> |
+
 *Screenshots use demo data.*
 
 ## Features
 
 - **Theme editor** with undo/redo, layers, groups, photos, and a live preview on the screen. Your own themes are saved as JSON in `%APPDATA%\BetterTurmo\themes`.
-- **System sensors**: CPU, RAM, GPU (NVIDIA), network, disk. CPU temperature, power and clock need administrator rights and the [PawnIO](https://pawnio.eu) driver (the app offers to install it).
+- **System sensors**: CPU (total and per thread), RAM, GPU (NVIDIA through NVML; AMD and Intel through LibreHardwareMonitor, no administrator needed), network, disk. CPU temperature, power and clock, the CPU fan and the hottest disk temperature need administrator rights and the [PawnIO](https://pawnio.eu) driver (the app offers to install it).
+- **Now playing**: song, artist, progress and album art from Windows' media controls (Spotify, browsers, players). No account needed.
+- **Weather and a focus timer**: weather from [Open-Meteo](https://open-meteo.com) for the city you type (only the city name leaves your PC), and a focus/break timer you start from Settings or the tray menu. Both feed the **Desk** theme.
+- **Screen power**: the screen goes dark while the PC is locked or asleep, and can dim on a daily schedule.
+- **Theme rotation and quick switch**: cycle through the themes you tick, press Ctrl+Alt+Shift+Right / Left to switch from anywhere, or pick from the tray menu.
+- **Update check**: tells you when a new release is out (can be turned off).
 - **Racing**: [SimHub](https://www.simhubdash.com)'s local web API fills the Race Dash (RPM bar, gear, speed, laps, fuel, tyres). Works with any game SimHub supports.
 - **Truck sims**: ETS2 / ATS navigation through SimHub (Truck Nav), or a mirror of SimHub's own Route Advisor dash.
 - **Minecraft**: a live [JourneyMap](https://journeymap.info) web map that follows the player, plus BetterQuesting quest progress through a small client mod (see below).

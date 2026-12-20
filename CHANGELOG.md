@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- AMD and Intel GPU readings (load, temperature, power, memory, fan) when there is no NVIDIA card. New sensors: per-thread CPU load, CPU fan, GPU fan, hottest disk.
+- Now Playing sensors and theme (Windows media controls, with album art).
+- Weather sensors (Open-Meteo) and a focus/break timer, with a new Desk theme.
+- Screen goes dark while locked or asleep; optional dim schedule.
+- Theme rotation, Ctrl+Alt+Shift+Left/Right hotkeys and a tray Theme menu.
+- Update check against the latest GitHub release.
+
 ## 1.0.1
 
 - Installer: asks you to close a running BetterTurmo first, and removes the "Start with Windows" entry when you uninstall.
