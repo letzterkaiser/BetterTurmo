@@ -8,7 +8,8 @@ AppPublisher=letzterkaiser
 DefaultDirName={autopf}\BetterTurmo
 DefaultGroupName=BetterTurmo
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
+; the in-app updater passes /ALLUSERS or /CURRENTUSER to keep the install mode
+PrivilegesRequiredOverridesAllowed=commandline dialog
 OutputDir=Output
 OutputBaseFilename=BetterTurmo-Setup-{#AppVersion}
 Compression=lzma2/max
@@ -17,7 +18,9 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\BetterTurmo.exe
 WizardStyle=modern
+#ifndef NoMutex
 AppMutex=Local\BetterTurmoApp
+#endif
 SetupIconFile=..\app\logo.ico
 
 [Files]
@@ -39,3 +42,11 @@ Filename: "schtasks.exe"; Parameters: "/Delete /TN BetterTurmo /F"; Flags: runhi
 
 [Run]
 Filename: "{app}\BetterTurmo.exe"; Description: "Start BetterTurmo"; Flags: nowait postinstall skipifsilent
+; after an update started by the app itself (it passes /relaunch=1), start the new version again
+Filename: "{app}\BetterTurmo.exe"; Parameters: "--tray"; Flags: nowait; Check: Relaunch
+
+[Code]
+function Relaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

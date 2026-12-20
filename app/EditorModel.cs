@@ -513,6 +513,15 @@ public static class EditorSelfCheck
             MediaSource.Format("", "", false, TimeSpan.Zero, TimeSpan.Zero, (k, v) => mn[k] = v, (k, v) => mt[k] = v);
             Check(mt["media.title"] == "Nothing playing" && mt["media.state"] == "" && mn["media.playing"] == 0, "now playing: nothing playing");
 
+            {   // which setup file an update will download
+                var running = new Version(1, 2, 1, 0); string hex = new string('b', 64);
+                string rel = "{\"tag_name\":\"v1.3.0\",\"assets\":[{\"name\":\"EkranBridge.jar\",\"browser_download_url\":\"https://x/jar\",\"digest\":\"sha256:" + hex + "\"}," +
+                    "{\"name\":\"BetterTurmo-Setup-1.3.0.exe\",\"browser_download_url\":\"https://github.com/letzterkaiser/BetterTurmo/releases/download/v1.3.0/BetterTurmo-Setup-1.3.0.exe\",\"digest\":\"sha256:" + hex + "\"}]}";
+                Check(Updates.Parse(rel, running, out var tg, out var url, out var sha) && tg == "v1.3.0" && url.EndsWith("/BetterTurmo-Setup-1.3.0.exe") && sha == hex, "updates: picks the setup file and its checksum, not the other files");
+                Check(!Updates.Parse(rel.Replace("v1.3.0", "v1.2.1"), running, out _, out url, out sha) && url == null, "updates: the same version is not an update");
+                Check(Updates.Parse(rel.Replace("sha256:" + hex + "\"}]}", "\"}]}"), running, out _, out url, out sha) && url != null && sha == null, "updates: no published checksum means no automatic install");
+                Check(Updates.Parse(rel.Replace("BetterTurmo-Setup-1.3.0.exe\",\"browser", "../evil.exe\",\"browser"), running, out _, out url, out sha) && url == null, "updates: a file name that does not look like our setup is ignored");
+            }
             foreach (var th in new[] { Themes.NowPlaying(), Themes.Desk() })
             {
                 foreach (var wd in th.Widgets.Where(x => !string.IsNullOrEmpty(x.Source) && x.Type != "image")) Check(Sensors.Info(wd.Source) != null, th.Name + " sensor exists: " + wd.Source);

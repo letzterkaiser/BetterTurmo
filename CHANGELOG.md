@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Settings > Updates: "Install update now" downloads the new installer, checks its SHA-256, closes BetterTurmo, installs, and starts the new version. "Install new versions automatically" does this on its own, but never while a game is on the screen or the editor has unsaved changes.
+- Only copies set up by the installer can update themselves; a copy built from source still gets the notice and the download link.
+
 ## 1.2.1
 
 - Settings has a "Check now" button for the update check.

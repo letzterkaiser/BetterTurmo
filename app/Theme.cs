@@ -90,6 +90,7 @@ public class Settings
     public int PomodoroWork { get; set; } = 25;
     public int PomodoroBreak { get; set; } = 5;
     public bool UpdateCheck { get; set; } = true;
+    public bool AutoUpdate { get; set; }                 // install a found update without asking (off until the user turns it on)
     public int GameFps { get; set; } = 10;               // render rate cap while a game is running (the USB link decides the real rate)
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BetterTurmo");

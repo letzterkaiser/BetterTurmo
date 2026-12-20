@@ -23,7 +23,7 @@ A free replacement for the vendor TURMO app, for the 3.5" USB secondary display 
 - **Weather and a focus timer**: weather from [Open-Meteo](https://open-meteo.com) for the city you type (only the city name leaves your PC), and a focus/break timer you start from Settings or the tray menu. Both feed the **Desk** theme.
 - **Screen power**: the screen goes dark while the PC is locked or asleep, and can dim on a daily schedule.
 - **Theme rotation and quick switch**: cycle through the themes you tick, press Ctrl+Alt+Shift+Right / Left to switch from anywhere, or pick from the tray menu.
-- **Update check**: tells you when a new release is out (can be turned off).
+- **Updates**: tells you when a new release is out, and installs it with one click (**Settings > Updates**) or automatically if you turn that on. The download is checked against the SHA-256 that GitHub publishes for it before it runs. Only copies set up with the installer can update themselves.
 - **Racing**: [SimHub](https://www.simhubdash.com)'s local web API fills the Race Dash (RPM bar, gear, speed, laps, fuel, tyres). Works with any game SimHub supports.
 - **Truck sims**: ETS2 / ATS navigation through SimHub (Truck Nav), or a mirror of SimHub's own Route Advisor dash.
 - **Minecraft**: a live [JourneyMap](https://journeymap.info) web map that follows the player, plus BetterQuesting quest progress through a small client mod (see below).

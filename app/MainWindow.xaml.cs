@@ -21,6 +21,8 @@ public partial class MainWindow : Window
     bool loading = true, exiting;
     System.Windows.Forms.NotifyIcon tray;
     readonly DispatcherTimer rotateTimer = new();
+    string announced;     // the update version the balloon already mentioned
+    bool updating;        // the app is closing to let the installer replace it: no "save changes?" question a second time
     bool locked, asleep;   // the screen goes dark while either is true (when the setting is on)
     IntPtr hwnd;
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
@@ -71,10 +73,17 @@ public partial class MainWindow : Window
         WeatherSource.Instance.Start(cfg.WeatherCity);
         Pomodoro.Instance.WorkMin = cfg.PomodoroWork; Pomodoro.Instance.BreakMin = cfg.PomodoroBreak;
         Pomodoro.Instance.PhaseChanged += msg => tray?.ShowBalloonTip(5000, "BetterTurmo timer", msg, System.Windows.Forms.ToolTipIcon.Info);
-        Updates.Found += () => Dispatcher.BeginInvoke(() => tray?.ShowBalloonTip(8000, "BetterTurmo update", "Version " + Updates.Latest.TrimStart('v') + " is available (see Settings).", System.Windows.Forms.ToolTipIcon.Info));
+        Updates.Cleanup();
+        Updates.Found += () => Dispatcher.BeginInvoke(async () =>
+        {
+            if (cfg.AutoUpdate && await InstallUpdate(false)) return;
+            if (announced == Updates.Latest) return;   // tell the user once per version
+            announced = Updates.Latest;
+            tray?.ShowBalloonTip(8000, "BetterTurmo update", "Version " + Updates.Latest.TrimStart('v') + " is available (see Settings).", System.Windows.Forms.ToolTipIcon.Info);
+        });
         if (cfg.UpdateCheck) Updates.Start();
         OffLockBox.IsChecked = cfg.OffOnLock; DimBox.IsChecked = cfg.DimEnabled; DimFromBox.Text = cfg.DimFrom; DimToBox.Text = cfg.DimTo; DimPctBox.Text = cfg.DimPercent.ToString();
-        RotateBox.IsChecked = cfg.RotateEnabled; RotateSecBox.Text = cfg.RotateSeconds.ToString(); CityBox.Text = cfg.WeatherCity;
+        AutoUpdateBox.IsChecked = cfg.AutoUpdate; RotateBox.IsChecked = cfg.RotateEnabled; RotateSecBox.Text = cfg.RotateSeconds.ToString(); CityBox.Text = cfg.WeatherCity;
         WorkBox.Text = cfg.PomodoroWork.ToString(); BreakBox.Text = cfg.PomodoroBreak.ToString(); UpdateBox.IsChecked = cfg.UpdateCheck;
         if (Elevation.IsAdmin && cfg.StartWithWindows) AutoStart.Apply(true, cfg.StartInTray);   // move a plain Run entry to the elevated logon task
         ReloadThemes(cfg.Theme);
@@ -194,6 +203,8 @@ public partial class MainWindow : Window
             var pm = Pomodoro.Instance; TimerLbl.Text = pm.Clock + "  " + pm.Phase; TimerBtn.Content = pm.Running ? "Pause" : "Start";
             UpdateText.Text = $"BetterTurmo {System.Reflection.Assembly.GetEntryAssembly().GetName().Version.ToString(3)} · {Updates.Status}";
             UpdateBtn.Visibility = Updates.Latest != null ? Visibility.Visible : Visibility.Collapsed;
+            UpdateInstallBtn.Visibility = Updates.CanInstall ? Visibility.Visible : Visibility.Collapsed;
+            if (Updates.Latest != null && !Updates.Installed(out _)) UpdateText.Text += " · this copy was not set up by the installer, so it cannot update itself";
         }
         StatusText.Text = link.Status;
         Dot.Fill = link.Connected ? new SolidColorBrush(Color.FromRgb(0x30, 0xA4, 0x6C)) : new SolidColorBrush(Color.FromRgb(0xE5, 0x48, 0x4D));
@@ -305,7 +316,36 @@ public partial class MainWindow : Window
     void TimerToggle_Click(object s, RoutedEventArgs e) => Pomodoro.Instance.Toggle();
     void TimerReset_Click(object s, RoutedEventArgs e) => Pomodoro.Instance.Reset();
 
-    void Update_Changed(object s, RoutedEventArgs e) { cfg.UpdateCheck = UpdateBox.IsChecked == true; cfg.Save(); if (cfg.UpdateCheck) Updates.Start(); }
+    void Update_Changed(object s, RoutedEventArgs e) { cfg.UpdateCheck = UpdateBox.IsChecked == true; cfg.AutoUpdate = AutoUpdateBox.IsChecked == true; cfg.Save(); if (cfg.UpdateCheck) Updates.Start(); }
+
+    async void UpdateInstall_Click(object s, RoutedEventArgs e) => await InstallUpdate(true);
+
+    // Downloads the new setup, checks it and closes the app so the installer can replace it; it starts the new version when done.
+    // Automatic installs wait for a quiet moment: nothing unsaved in the editor, no game on the screen, and no UAC prompt needed.
+    async Task<bool> InstallUpdate(bool manual)
+    {
+        if (!Updates.CanInstall || updating) return false;
+        Updates.Installed(out bool machine);
+        bool dirty = PageEditor.IsLoadedOnce && PageEditor.Model.Dirty;
+        if (!manual && (dirty || Games.GameRunning || machine && !Elevation.IsAdmin)) return false;
+        UpdateInstallBtn.IsEnabled = false;
+        try
+        {
+            Updates.Status = "downloading " + Updates.Latest + "…";
+            string setup = await Updates.DownloadAsync();
+            if (manual && !PageEditor.ConfirmLeave()) { Updates.Status = "update downloaded, waiting"; return false; }
+            Updates.Launch(setup, machine);
+            updating = true; exiting = true; Close();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Updates.Status = "update failed: " + ex.Message;
+            if (manual) MessageBox.Show(this, "Could not install the update: " + ex.Message, "Update");
+            return false;
+        }
+        finally { UpdateInstallBtn.IsEnabled = true; }
+    }
     async void UpdateNow_Click(object s, RoutedEventArgs e)
     {
         UpdateNowBtn.IsEnabled = false;
@@ -422,7 +462,7 @@ public partial class MainWindow : Window
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         if (!exiting) { e.Cancel = true; Hide(); return; }
-        if (!PageEditor.ConfirmLeave()) { e.Cancel = true; exiting = false; return; }
+        if (!updating && !PageEditor.ConfirmLeave()) { e.Cancel = true; exiting = false; return; }
         renderTimer.Stop(); sensorTimer.Stop(); rotateTimer.Stop(); SystemEvents.SessionSwitch -= OnSession; SystemEvents.PowerModeChanged -= OnPower; UnregisterHotKey(hwnd, 1); UnregisterHotKey(hwnd, 2); DriverSensors.Stop(); MediaSource.Instance.Stop(); WeatherSource.Instance.Stop(); SimHubSource.Instance.Stop(); JourneyMapSource.Instance.Stop(); QuestSource.Instance.Stop(); WebCapture.Close(); link.Stop(); tray.Visible = false; tray.Dispose();
         base.OnClosing(e);
     }
