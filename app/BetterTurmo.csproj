@@ -9,6 +9,7 @@
     <AssemblyName>BetterTurmo</AssemblyName>
     <RootNamespace>BetterTurmo</RootNamespace>
     <ApplicationIcon>logo.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
