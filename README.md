@@ -56,7 +56,7 @@ Needs the .NET 8 SDK on Windows.
 ```
 cd app
 dotnet build BetterTurmo.csproj -c Release
-bin\Release\net8.0-windows\BetterTurmo.exe --selfcheck   # writes selfcheck.txt next to the exe
+bin\Release\net8.0-windows10.0.19041.0\BetterTurmo.exe --selfcheck   # writes selfcheck.txt next to the exe
 ```
 
 - Installer: `installer\build.ps1 <version>` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)). Pushing a tag like `v1.0.1` builds and attaches it automatically (GitHub Actions).

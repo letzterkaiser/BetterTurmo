@@ -12,8 +12,8 @@ jobs:
       - name: Self-check
         shell: pwsh
         run: |
-          $exe = "app\bin\Release\net8.0-windows\BetterTurmo.exe"
+          $exe = (Get-ChildItem app\bin\Release -Recurse -Filter BetterTurmo.exe | Select-Object -First 1).FullName
           Start-Process $exe -ArgumentList "--selfcheck", "--no-elevate" -Wait
-          $r = Get-Content "app\bin\Release\net8.0-windows\selfcheck.txt" -Raw
+          $r = Get-Content (Join-Path (Split-Path $exe) "selfcheck.txt") -Raw
           $r
           if ($r -notmatch '^OK') { exit 1 }
