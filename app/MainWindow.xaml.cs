@@ -306,6 +306,11 @@ public partial class MainWindow : Window
     void TimerReset_Click(object s, RoutedEventArgs e) => Pomodoro.Instance.Reset();
 
     void Update_Changed(object s, RoutedEventArgs e) { cfg.UpdateCheck = UpdateBox.IsChecked == true; cfg.Save(); if (cfg.UpdateCheck) Updates.Start(); }
+    async void UpdateNow_Click(object s, RoutedEventArgs e)
+    {
+        UpdateNowBtn.IsEnabled = false;
+        try { await Updates.CheckAsync(); } finally { UpdateNowBtn.IsEnabled = true; }
+    }
     void UpdatePage_Click(object s, RoutedEventArgs e) { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute = true }); } catch { } }
 
     void SetupPowerEvents()

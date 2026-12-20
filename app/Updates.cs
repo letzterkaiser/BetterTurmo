@@ -20,6 +20,7 @@ public static class Updates
 
     public static async Task CheckAsync()
     {
+        Status = "checking…";
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };

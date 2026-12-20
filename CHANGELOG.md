@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Settings has a "Check now" button for the update check.
+
 ## 1.2.0
 
 - Export a theme to a single `.btheme` file (with its photos) and import one, with safety checks on imported files.
