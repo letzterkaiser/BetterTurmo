@@ -4,11 +4,14 @@
 !/README.md
 !/app
 !/mod
+!/installer
 bin/
 obj/
 _test/
 shot*.png
 build/
 out/
+publish/
+Output/
 *.jar
 *.class

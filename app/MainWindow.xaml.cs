@@ -258,7 +258,7 @@ public partial class MainWindow : Window
 
     void SetupTray()
     {
-        tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.SystemIcons.Application, Text = "BetterTurmo", Visible = true };
+        tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath) ?? System.Drawing.SystemIcons.Application, Text = "BetterTurmo", Visible = true };
         tray.DoubleClick += (s, e) => ShowMain();
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Open", null, (s, e) => ShowMain());
