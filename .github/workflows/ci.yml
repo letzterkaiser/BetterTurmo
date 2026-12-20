@@ -1,0 +1,19 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - name: Build
+        run: dotnet build app/BetterTurmo.csproj -c Release
+      - name: Self-check
+        shell: pwsh
+        run: |
+          $exe = "app\bin\Release\net8.0-windows\BetterTurmo.exe"
+          Start-Process $exe -ArgumentList "--selfcheck", "--no-elevate" -Wait
+          $r = Get-Content "app\bin\Release\net8.0-windows\selfcheck.txt" -Raw
+          $r
+          if ($r -notmatch '^OK') { exit 1 }

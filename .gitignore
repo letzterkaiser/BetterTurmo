@@ -2,6 +2,11 @@
 /*
 !/.gitignore
 !/README.md
+!/LICENSE
+!/CHANGELOG.md
+!/.gitattributes
+!/.github
+!/docs
 !/app
 !/mod
 !/installer
