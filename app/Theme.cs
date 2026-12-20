@@ -80,15 +80,7 @@ public class Settings
     public string TruckTheme { get; set; } = "Truck Nav";   // shown instead of GameTheme when the running game is a truck sim
     public int GameFps { get; set; } = 10;               // render rate cap while a game is running (the USB link decides the real rate)
 
-    public static string Dir { get; } = MigrateDir();
-
-    // The app used to be called Ekran: carry its settings and themes over on first start (skipped if the old folder is locked).
-    static string MigrateDir()
-    {
-        string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), old = Path.Combine(roaming, "Ekran"), dir = Path.Combine(roaming, "BetterTurmo");
-        try { if (Directory.Exists(old) && !Directory.Exists(dir)) Directory.Move(old, dir); } catch { }
-        return dir;
-    }
+    public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BetterTurmo");
     public static string ThemeDir => Path.Combine(Dir, "themes");
     static string FilePath => Path.Combine(Dir, "settings.json");
 

@@ -37,8 +37,6 @@ public static class AutoStart
     {
         string exe = Environment.ProcessPath;
         using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
-        k?.DeleteValue("Ekran", false);   // entries from before the rename
-        if (Elevation.IsAdmin) Schtasks("/Delete /TN Ekran /F");
         if (Elevation.IsAdmin)
         {
             if (enable) CreateTask(exe, tray); else Schtasks("/Delete /TN BetterTurmo /F");

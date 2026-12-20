@@ -17,6 +17,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\BetterTurmo.exe
 WizardStyle=modern
+AppMutex=Local\BetterTurmoApp
 SetupIconFile=..\app\logo.ico
 
 [Files]
@@ -28,6 +29,13 @@ Name: "{autodesktop}\BetterTurmo"; Filename: "{app}\BetterTurmo.exe"; Tasks: des
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+
+[Registry]
+; the app's "Start with Windows" entry (non-elevated form); the elevated form is a scheduled task, removed below
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "BetterTurmo"; Flags: uninsdeletevalue
+
+[UninstallRun]
+Filename: "schtasks.exe"; Parameters: "/Delete /TN BetterTurmo /F"; Flags: runhidden; RunOnceId: "DelTask"
 
 [Run]
 Filename: "{app}\BetterTurmo.exe"; Description: "Start BetterTurmo"; Flags: nowait postinstall skipifsilent

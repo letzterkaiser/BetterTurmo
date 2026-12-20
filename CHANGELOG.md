@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- Installer: asks you to close a running BetterTurmo first, and removes the "Start with Windows" entry when you uninstall.
+- Releases made by the workflow now also include `EkranBridge.jar`.
+- Removed the one-time move from the old "Ekran" settings folder.
+
 ## 1.0.0
 
 First public release.
