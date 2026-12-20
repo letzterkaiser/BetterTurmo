@@ -345,6 +345,32 @@ public partial class MainWindow : Window
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "Install PawnIO driver"); }
     }
 
+    void ExportTheme_Click(object s, RoutedEventArgs e)
+    {
+        if (ThemeList.SelectedItem is not ThemeItem it) { MessageBox.Show(this, "Pick a theme in the list first.", "Export theme"); return; }
+        var dlg = new SaveFileDialog { Title = "Export theme", Filter = "BetterTurmo theme (*" + ThemeFile.Ext + ")|*" + ThemeFile.Ext, FileName = EditorView.Sanitize(it.Name) + ThemeFile.Ext };
+        if (dlg.ShowDialog(this) != true) return;
+        try { ThemeFile.Export(it.Theme, dlg.FileName); }
+        catch (Exception ex) { MessageBox.Show(this, "Could not export: " + ex.Message, "Export theme"); }
+    }
+
+    void ImportTheme_Click(object s, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Title = "Import theme", Filter = "BetterTurmo theme (*" + ThemeFile.Ext + ")|*" + ThemeFile.Ext };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            var pk = ThemeFile.Open(dlg.FileName);
+            if (pk.WebUrls.Count > 0 && Dialogs.Choose(this, "This theme loads web pages",
+                    "“" + pk.Theme.Name + "” shows these web pages on your screen" + (pk.RunsScript ? " and runs a small script in them" : "") + ":\n\n" + string.Join("\n", pk.WebUrls.Distinct().Take(6)) +
+                    "\n\nOnly import it if you trust whoever made it.", "Import", "Cancel") != 0) return;
+            var t = ThemeFile.Import(pk, Settings.ThemeDir, System.IO.Path.Combine(Settings.Dir, "photos"), themes.Select(x => x.Name));
+            ReloadThemes(t.Name);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        { MessageBox.Show(this, "Could not import: " + ex.Message, "Import theme"); }
+    }
+
     void OpenFolder_Click(object s, RoutedEventArgs e)
     {
         Directory.CreateDirectory(Settings.ThemeDir);

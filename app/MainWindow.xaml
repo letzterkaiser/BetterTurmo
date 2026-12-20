@@ -63,6 +63,8 @@
                 <DockPanel Margin="0,0,0,14">
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="＋ New theme" Click="NewTheme_Click" Margin="0,0,6,0"/>
+                        <Button Content="Import…" Click="ImportTheme_Click" Margin="0,0,6,0" AutomationProperties.Name="Import a theme from a file"/>
+                        <Button Content="Export…" Click="ExportTheme_Click" Margin="0,0,6,0" AutomationProperties.Name="Export the selected theme to a file"/>
                         <Button Content="✎ Edit selected" Click="EditSelected_Click" Margin="0,0,6,0"/>
                         <Button Content="Open themes folder" Click="OpenFolder_Click"/>
                     </StackPanel>

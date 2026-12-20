@@ -129,7 +129,7 @@ public partial class EditorView : UserControl
         return r == 0 && Save(false);  // save, or cancel/close
     }
 
-    static string Sanitize(string n)
+    internal static string Sanitize(string n)
     {
         foreach (var c in System.IO.Path.GetInvalidFileNameChars()) n = n.Replace(c, '_');
         return n.Trim().TrimEnd('.');

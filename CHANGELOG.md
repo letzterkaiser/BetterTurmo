@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Export a theme to a single `.btheme` file (with its photos) and import one, with safety checks on imported files.
+
 ## 1.1.0
 
 - AMD and Intel GPU readings (load, temperature, power, memory, fan) when there is no NVIDIA card. New sensors: per-thread CPU load, CPU fan, GPU fan, hottest disk.

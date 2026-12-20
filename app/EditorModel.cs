@@ -522,6 +522,51 @@ public static class EditorSelfCheck
             Check(Sensors.Info("cpu.core32") != null && Sensors.Info("cpu.core33") == null, "per-core load sensors: 32 threads");
         }
 
+        {   // theme files: export, import and hostile input
+            string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bt-themefile-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+            try
+            {
+                string pic = System.IO.Path.Combine(dir, "pic.png"); File.WriteAllBytes(pic, new byte[] { 1, 2, 3, 4 });   // only the bytes are copied, so a fake image will do
+                var th = new Theme { Name = "My: theme?", Width = 480, Height = 320 };
+                th.Widgets.Add(new Widget { Type = "image", Source = pic }); th.Widgets.Add(new Widget { Type = "image", Source = pic });
+                th.Widgets.Add(new Widget { Type = "image", Source = @"\\evil\share\x.png" });
+                th.Widgets.Add(new Widget { Type = "web", Text = "https://example.com/", Format = "document.title" });
+                th.Widgets.Add(new Widget { Type = "web", Text = "file:///C:/secret.html" });
+                string f = System.IO.Path.Combine(dir, "t" + ThemeFile.Ext);
+                ThemeFile.Export(th, f);
+                using (var z = System.IO.Compression.ZipFile.OpenRead(f)) Check(z.Entries.Count == 2 && z.GetEntry("theme.json") != null && z.GetEntry("photos/1-pic.png") != null, "theme file: a photo used twice is stored once, next to theme.json");
+                var pk = ThemeFile.Open(f);
+                Check(pk.Theme.Widgets[0].Source == "photos/1-pic.png" && pk.Theme.Widgets[1].Source == "photos/1-pic.png", "theme file: photos point inside the file, not at the exporter's folders");
+                Check(pk.Theme.Widgets[2].Source == "", "theme file: a network path as a photo is dropped");
+                Check(pk.WebUrls.Count == 1 && pk.WebUrls[0] == "https://example.com/" && pk.RunsScript && pk.Theme.Widgets[4].Text == "", "theme file: web pages are listed and flagged when they run a script, non-http addresses are removed");
+                string themes = System.IO.Path.Combine(dir, "themes"), photos = System.IO.Path.Combine(dir, "photos");
+                var imp = ThemeFile.Import(pk, themes, photos, new[] { "My: theme?" });
+                Check(imp.Name == "My: theme? (2)" && File.Exists(imp.FilePath) && File.Exists(imp.Widgets[0].Source) && new FileInfo(imp.Widgets[0].Source).Length == 4 && imp.Widgets[0].Source == imp.Widgets[1].Source, "theme file: import renames a taken name and restores the photo");
+                var again = ThemeFile.Import(ThemeFile.Open(f), themes, photos, new[] { "My: theme?", imp.Name });
+                Check(again.Name == "My: theme? (3)" && again.FilePath != imp.FilePath && Directory.GetFiles(photos).Length == 1, "theme file: importing again never overwrites and shares the photo");
+
+                bool Rejects(string why, Action<System.IO.Compression.ZipArchive> build)
+                {
+                    string bad = System.IO.Path.Combine(dir, "bad" + why.GetHashCode() + ThemeFile.Ext);
+                    using (var z = System.IO.Compression.ZipFile.Open(bad, System.IO.Compression.ZipArchiveMode.Create)) build(z);
+                    try { ThemeFile.Open(bad); return false; } catch (InvalidDataException) { return true; }
+                }
+                void Entry(System.IO.Compression.ZipArchive z, string name, string text) { using var s = new StreamWriter(z.CreateEntry(name).Open()); s.Write(text); }
+                string good = new Theme { Name = "ok" }.ToJson();
+                Check(Rejects("a", z => { Entry(z, "theme.json", good); Entry(z, "../evil.png", "x"); }), "theme file: a path leaving the folder is rejected");
+                Check(Rejects("b", z => { Entry(z, "theme.json", good); Entry(z, "photos/../x.png", "x"); }), "theme file: dots in a photo name are rejected");
+                Check(Rejects("c", z => { Entry(z, "theme.json", good); Entry(z, "photos/run.exe", "x"); }), "theme file: only image files are allowed");
+                Check(Rejects("d", z => Entry(z, "photos/1-a.png", "x")), "theme file: no theme.json is rejected");
+                Check(Rejects("e", z => Entry(z, "theme.json", new Theme { Name = "big", Width = 100000, Height = 100000 }.ToJson())), "theme file: a huge screen size is rejected");
+                Check(Rejects("f", z => Entry(z, "theme.json", new Theme { Name = "  " }.ToJson())), "theme file: a theme without a name is rejected");
+                Check(Rejects("g", z => Entry(z, "theme.json", "not json")), "theme file: broken JSON is rejected");
+                string notZip = System.IO.Path.Combine(dir, "plain.btheme"); File.WriteAllText(notZip, "hello");
+                string msg = ""; try { ThemeFile.Open(notZip); } catch (InvalidDataException e) { msg = e.Message; }
+                Check(msg.Contains("not a BetterTurmo theme file"), "theme file: a plain text file is rejected with a clear message");
+            }
+            finally { try { Directory.Delete(dir, true); } catch { } }
+        }
+
         // every built-in theme survives a JSON round trip
         foreach (var t in Themes.BuiltIn())
         {

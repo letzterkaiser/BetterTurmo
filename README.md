@@ -17,6 +17,7 @@ A free replacement for the vendor TURMO app, for the 3.5" USB secondary display 
 ## Features
 
 - **Theme editor** with undo/redo, layers, groups, photos, and a live preview on the screen. Your own themes are saved as JSON in `%APPDATA%\BetterTurmo\themes`.
+- **Share themes**: Export a theme to one `.btheme` file (photos included) and Import one from someone else on the Themes page. Imports are checked first: nothing is overwritten, and a theme that loads web pages asks you before it is added.
 - **System sensors**: CPU (total and per thread), RAM, GPU (NVIDIA through NVML; AMD and Intel through LibreHardwareMonitor, no administrator needed), network, disk. CPU temperature, power and clock, the CPU fan and the hottest disk temperature need administrator rights and the [PawnIO](https://pawnio.eu) driver (the app offers to install it).
 - **Now playing**: song, artist, progress and album art from Windows' media controls (Spotify, browsers, players). No account needed.
 - **Weather and a focus timer**: weather from [Open-Meteo](https://open-meteo.com) for the city you type (only the city name leaves your PC), and a focus/break timer you start from Settings or the tray menu. Both feed the **Desk** theme.
