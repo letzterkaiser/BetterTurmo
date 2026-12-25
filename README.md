@@ -12,6 +12,10 @@ A free replacement for the vendor TURMO app, for the 3.5" USB secondary display 
 |---|---|
 | <img src="docs/now-playing.png" width="220"> | <img src="docs/desk.png" width="220"> |
 
+More of the 28 built-in themes:
+
+<img src="docs/themes.png" width="900" alt="Fourteen of the built-in themes">
+
 *Screenshots use demo data.*
 
 ## Features
@@ -22,7 +26,7 @@ A free replacement for the vendor TURMO app, for the 3.5" USB secondary display 
 - **Now playing**: song, artist, progress and album art from Windows' media controls (Spotify, browsers, players). No account needed.
 - **Weather and a focus timer**: weather from [Open-Meteo](https://open-meteo.com) for the city you type (only the city name leaves your PC), and a focus/break timer you start from Settings or the tray menu. Both feed the **Desk** theme.
 - **Screen power**: the screen goes dark while the PC is locked or asleep, and can dim on a daily schedule.
-- **Theme rotation and quick switch**: cycle through the themes you tick, press Ctrl+Alt+Shift+Right / Left to switch from anywhere, or pick from the tray menu.
+- **Slideshow and quick switch**: pick *Slideshow* on the Themes page to take turns between the themes you choose, press Ctrl+Alt+Shift+Right / Left to switch from anywhere, or pick from the tray menu.
 - **Updates**: tells you when a new release is out, and installs it with one click (**Settings > Updates**) or automatically if you turn that on. The download is checked against the SHA-256 that GitHub publishes for it before it runs. Only copies set up with the installer can update themselves.
 - **Racing**: [SimHub](https://www.simhubdash.com)'s local web API fills the Race Dash (RPM bar, gear, speed, laps, fuel, tyres). Works with any game SimHub supports.
 - **Truck sims**: ETS2 / ATS navigation through SimHub (Truck Nav), or a mirror of SimHub's own Route Advisor dash.
@@ -42,7 +46,7 @@ The installer is not code-signed, so Windows SmartScreen may warn on first run (
 ## Game dashes
 
 - **SimHub**: start SimHub and leave its web server on (default port 8888, change it in Settings > Games). BetterTurmo reads it; nothing to install in SimHub.
-- **ETS2 / ATS**: set the *Truck theme* in Settings > Games. Navigation data comes from SimHub's truck telemetry.
+- **ETS2 / ATS**: choose the *Truck simulators* theme in Settings > Games. Navigation data comes from SimHub's truck telemetry.
 - **Minecraft map**: enable JourneyMap's web map in-game (default port 8080), then set the *Minecraft theme* to *Minecraft Map*.
 - **Minecraft quests**: put `EkranBridge.jar` (from the Releases page) in the instance's `mods` folder (Forge 1.12.2 with BetterQuesting) and set the theme to *Minecraft Quests*. The mod only listens on `127.0.0.1:8765` and only reads quest progress. It is client-side: a server that checks client mod lists may need it allowed.
 

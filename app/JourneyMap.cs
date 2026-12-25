@@ -99,7 +99,7 @@ public sealed class JourneyMapSource : IGameSource
         while (!stop)
         {
             var player = Get("/data/player");
-            if (player == null) { Clear(); Status = $"JourneyMap not reachable (turn on Web Map in JourneyMap's options, port {port})"; Thread.Sleep(2000); continue; }
+            if (player == null) { Clear(); Status = $"Not connected: Minecraft is not running, or Web Map is off (port {port})"; Thread.Sleep(2000); continue; }
             if (tick++ % 4 == 0) world = Get("/data/world") ?? world;   // dimension and time change slowly
             var n = new Dictionary<string, double>(); var t = new Dictionary<string, string>();
             if (!Parse(player, world, n, t)) { Clear(); Status = "JourneyMap answered, but no player position (waiting for a world?)"; Thread.Sleep(1000); continue; }

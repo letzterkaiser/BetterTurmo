@@ -13,7 +13,7 @@ public sealed class QuestSource : IGameSource
     public const int Chapters = 4, Next = 3;   // rows the Minecraft Quests theme has
 
     public string Name => "Quests";
-    volatile string status = "waiting for Minecraft";
+    volatile string status = "Waiting for Minecraft";
     public string Status { get => status; private set => status = value; }
     public bool Active => false;
     public bool GameRunning => false;
@@ -82,7 +82,7 @@ public sealed class QuestSource : IGameSource
     {
         while (!stop)
         {
-            if (!JourneyMapSource.Instance.GameRunning) { Clear(); Status = "waiting for Minecraft"; Thread.Sleep(1500); continue; }
+            if (!JourneyMapSource.Instance.GameRunning) { Clear(); Status = "Waiting for Minecraft"; Thread.Sleep(1500); continue; }
             try
             {
                 var u = Uuid;

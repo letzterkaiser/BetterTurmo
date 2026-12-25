@@ -4,6 +4,7 @@ namespace BetterTurmo;
 public partial class App : Application
 {
     Mutex guard;
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int value, int size);
 
     static void SavePng(System.Windows.Media.Imaging.BitmapSource bmp, string path)
     {
@@ -57,6 +58,9 @@ public partial class App : Application
 
         guard = new Mutex(true, "Local\\BetterTurmoApp", out bool first);
         if (!first && !e.Args.Contains("--allow-multiple")) { Shutdown(); return; } // the first copy owns the screen's COM port (--allow-multiple: UI testing only)
+        // Dark title bar on every window, to match the app (attribute 20 = immersive dark mode; older Windows just ignores it).
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+        { int on = 1; DwmSetWindowAttribute(new System.Windows.Interop.WindowInteropHelper((Window)s).Handle, 20, ref on, 4); }));
         var w = new MainWindow();
         if (!e.Args.Contains("--tray")) w.Show();
         MainWindow = w;

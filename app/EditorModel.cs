@@ -577,6 +577,10 @@ public static class EditorSelfCheck
         }
 
         // every built-in theme survives a JSON round trip
+        Check(Themes.BuiltIn().Select(t => t.Name).ToHashSet().SetEquals(Themes.Info.Keys) && Themes.BuiltIn().Count == Themes.Info.Count, "themes: every built-in theme has one description and a unique name");
+        foreach (var t in Themes.BuiltIn())
+            Check(t.Widgets.All(w => w.X >= 0 && w.Y >= 0 && w.X + w.W <= t.Width + 0.5 && w.Y + w.H <= t.Height + 0.5 && (w.Type is not ("text" or "clock") || w.FontSize >= 11) && (w.Source == "" || w.Type == "image" || Sensors.Info(w.Source) != null)),
+                "theme fits the screen, uses known sensors and readable text: " + t.Name);
         foreach (var t in Themes.BuiltIn())
         {
             var j = t.ToJson(); Check(Theme.FromJson(j).ToJson() == j, "round trip: " + t.Name);

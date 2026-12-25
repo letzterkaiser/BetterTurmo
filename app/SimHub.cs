@@ -239,7 +239,7 @@ public sealed class SimHubSource : IGameSource
             }
             catch (Exception) when (!stop)
             {
-                Status = "SimHub not reachable (is it running with its web server on port " + port + "?)";
+                Status = "Not connected: SimHub is not running (or its web server is not on port " + port + ")";
                 Clear(); Thread.Sleep(2000);
             }
         }

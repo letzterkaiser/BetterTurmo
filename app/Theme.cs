@@ -91,6 +91,7 @@ public class Settings
     public int PomodoroBreak { get; set; } = 5;
     public bool UpdateCheck { get; set; } = true;
     public bool AutoUpdate { get; set; }                 // install a found update without asking (off until the user turns it on)
+    public bool TrayHintShown { get; set; }              // the "still running in the tray" balloon is shown once
     public int GameFps { get; set; } = 10;               // render rate cap while a game is running (the USB link decides the real rate)
 
     public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BetterTurmo");
@@ -112,7 +113,7 @@ public class Settings
 
 public static partial class Themes
 {
-    static Widget Clock(double x, double y, double size, string fmt, string color = "#FFFFFF", bool bold = true, double w = 300, string align = "Left") =>
+    static Widget Clock(double x, double y, double size, string fmt, string color = "#FFFFFF", bool bold = true, double w = 296, string align = "Left") =>
         new() { Type = "clock", X = x, Y = y, W = w, H = size * 1.3, Format = fmt, FontSize = size, Color = color, Bold = bold, Align = align };
 
     // Label + big value + bar: the original app's look.
@@ -167,6 +168,7 @@ public static partial class Themes
         wide.Widgets.AddRange(Block(20, 196, 210, "GPU", "gpu.load", "#FFAA46", "gpu.temp", "{0:F0}°C"));
         wide.Widgets.AddRange(Block(250, 196, 210, "VRAM", "gpu.vram", "#BE78FF"));
         var all = new List<Theme> { ConsoleTheme(), ConsoleTheme(true), RaceDash(), TruckNav(), RouteAdvisor(), MinecraftMap(), MinecraftQuests(), NowPlaying(), Desk(), classic, rings, graphs, wide };
+        all.AddRange(More());
         foreach (var t in all) t.BuiltIn = true;
         return all;
     }

@@ -15,24 +15,15 @@
                 <Button x:Name="NewBtn" Content="＋ New" Click="New_Click" Margin="0,0,4,0" Padding="9,6,9,6" AutomationProperties.Name="New theme"/>
                 <Button x:Name="SaveBtn" Content="Save" Click="Save_Click" Margin="0,0,4,0" Padding="9,6,9,6" ToolTip="Ctrl+S" AutomationProperties.Name="Save theme"/>
                 <Button Content="Save as" Click="SaveAs_Click" Margin="0,0,4,0" Padding="9,6,9,6" ToolTip="Ctrl+Shift+S" AutomationProperties.Name="Save theme as"/>
-                <Button x:Name="DeleteBtn" Content="Delete" Click="Delete_Click" Margin="0,0,4,0" Padding="9,6,9,6" AutomationProperties.Name="Delete theme"/>
+                <Button x:Name="DeleteBtn" Content="Delete theme" Click="Delete_Click" Margin="0,0,4,0" Padding="9,6,9,6" AutomationProperties.Name="Delete theme"/>
                 <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="6,0,8,0"/>
                 <Button x:Name="UndoBtn" Content="↶" Click="Undo_Click" Margin="0,0,4,0" Width="34" Height="30" Padding="0" ToolTip="Undo  Ctrl+Z" FontSize="15" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Undo"/>
                 <Button x:Name="RedoBtn" Content="↷" Click="Redo_Click" Margin="0,0,4,0" Width="34" Height="30" Padding="0" ToolTip="Redo  Ctrl+Y" FontSize="15" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Redo"/>
                 <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="6,0,8,0"/>
-                <Button Content="⇤" Tag="left" Click="Align_Click" ToolTip="Align left" Margin="0,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align left"/>
-                <Button Content="⇹" Tag="hcenter" Click="Align_Click" ToolTip="Align horizontal centre" Margin="0,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align horizontal centre"/>
-                <Button Content="⇥" Tag="right" Click="Align_Click" ToolTip="Align right" Margin="0,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align right"/>
-                <Button Content="⤒" Tag="top" Click="Align_Click" ToolTip="Align top" Margin="6,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align top"/>
-                <Button Content="⇕" Tag="vmiddle" Click="Align_Click" ToolTip="Align vertical middle" Margin="0,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align vertical middle"/>
-                <Button Content="⤓" Tag="bottom" Click="Align_Click" ToolTip="Align bottom" Margin="0,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align bottom"/>
-                <Button Content="⇔" Tag="h" Click="Distribute_Click" ToolTip="Distribute horizontally (3+ selected)" Margin="6,0,4,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Distribute horizontally"/>
-                <Button Content="⇳" Tag="v" Click="Distribute_Click" ToolTip="Distribute vertically (3+ selected)" Margin="0,0,8,0" Width="30" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Distribute vertically"/>
-                <Rectangle Width="1" Height="22" Fill="{StaticResource Line}" Margin="6,0,8,0"/>
                 <ComboBox x:Name="ZoomBox" Width="80" SelectionChanged="Zoom_Changed" VerticalAlignment="Center" ToolTip="Zoom (Ctrl + mouse wheel on the canvas)" AutomationProperties.Name="Zoom"/>
-                <CheckBox x:Name="SnapBox" Content="Snap" IsChecked="True" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Smart guides. Hold Alt while dragging to ignore them."/>
-                <CheckBox x:Name="DemoBox" Content="Sample data" Margin="10,0,0,0" VerticalAlignment="Center" Click="Demo_Click" ToolTip="Fill the race sensors with moving sample values, so a race dash can be designed without a game running"/>
-                <ToggleButton x:Name="LiveBtn" Content="● On screen" Style="{StaticResource Seg}" Click="Live_Click" Margin="10,0,0,0" MinHeight="30" ToolTip="Show the theme you are editing on the real display, live" AutomationProperties.Name="Show this theme on the screen"/>
+                <CheckBox x:Name="SnapBox" Content="Snap to edges" IsChecked="True" Margin="10,0,0,0" VerticalAlignment="Center" ToolTip="Smart guides. Hold Alt while dragging to ignore them."/>
+                <CheckBox x:Name="DemoBox" Content="Sample game data" Margin="10,0,0,0" VerticalAlignment="Center" Click="Demo_Click" ToolTip="Fill the race sensors with moving sample values, so a race dash can be designed without a game running"/>
+                <ToggleButton x:Name="LiveBtn" Content="Show on screen" Style="{StaticResource Seg}" Click="Live_Click" Margin="10,0,0,0" MinHeight="30" ToolTip="Show the theme you are editing on the real display, live" AutomationProperties.Name="Show this theme on the screen"/>
             </WrapPanel>
         </Border>
 
@@ -46,9 +37,9 @@
             <!-- Left: add, presets, layers -->
             <Border Background="{StaticResource Panel}" CornerRadius="10" Padding="10">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="ADD" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock DockPanel.Dock="Top" Text="ADD TO THEME" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,6"/>
                     <WrapPanel x:Name="AddPalette" DockPanel.Dock="Top"/>
-                    <TextBlock DockPanel.Dock="Top" Text="PRESETS (grouped)" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,6"/>
+                    <TextBlock DockPanel.Dock="Top" Text="READY-MADE BLOCKS" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,10,0,6"/>
                     <WrapPanel x:Name="PresetPalette" DockPanel.Dock="Top"/>
                     <DockPanel DockPanel.Dock="Top" Margin="0,12,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -98,9 +89,25 @@
 
             <!-- Right: properties -->
             <Border Grid.Column="2" Background="{StaticResource Panel}" CornerRadius="10" Padding="12,8,12,12">
-                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="Props"/>
-                </ScrollViewer>
+                <DockPanel>
+                    <!-- Only useful with something selected, so it appears then -->
+                    <StackPanel x:Name="AlignBar" DockPanel.Dock="Top" Visibility="Collapsed" Margin="0,0,0,8">
+                        <TextBlock x:Name="AlignLbl" Foreground="{StaticResource Dim}" FontSize="11" FontWeight="SemiBold" Margin="0,4,0,6"/>
+                        <WrapPanel>
+                            <Button Content="⇤" Tag="left" Click="Align_Click" ToolTip="Align left" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align left"/>
+                            <Button Content="⇹" Tag="hcenter" Click="Align_Click" ToolTip="Align horizontal centre" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align horizontal centre"/>
+                            <Button Content="⇥" Tag="right" Click="Align_Click" ToolTip="Align right" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align right"/>
+                            <Button Content="⤒" Tag="top" Click="Align_Click" ToolTip="Align top" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align top"/>
+                            <Button Content="⇕" Tag="vmiddle" Click="Align_Click" ToolTip="Align vertical middle" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align vertical middle"/>
+                            <Button Content="⤓" Tag="bottom" Click="Align_Click" ToolTip="Align bottom" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Align bottom"/>
+                            <Button x:Name="DistH" Content="⇔" Tag="h" Click="Distribute_Click" ToolTip="Distribute horizontally (3+ selected)" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Distribute horizontally"/>
+                            <Button x:Name="DistV" Content="⇳" Tag="v" Click="Distribute_Click" ToolTip="Distribute vertically (3+ selected)" Margin="0,0,4,0" Width="29" Height="30" Padding="0" FontFamily="Segoe UI Symbol" AutomationProperties.Name="Distribute vertically"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="Props"/>
+                    </ScrollViewer>
+                </DockPanel>
             </Border>
         </Grid>
 

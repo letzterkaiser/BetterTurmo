@@ -250,6 +250,9 @@ public partial class EditorView : UserControl
 
     void OnSelection()
     {
+        AlignBar.Visibility = Model.Selection.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AlignLbl.Text = Model.Selection.Count > 1 ? "ALIGN" : "ALIGN ON THE SCREEN";
+        DistH.Visibility = DistV.Visibility = Model.Selection.Count > 2 ? Visibility.Visible : Visibility.Collapsed;   // spacing out needs three
         RebuildProps(); if (!syncing) SyncLayerSelection(); DrawOverlay(); UpdateStatus();
     }
 
