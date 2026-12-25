@@ -6,20 +6,21 @@ using System.Text.Json;
 using Microsoft.Win32;
 namespace BetterTurmo;
 
-// Looks for a newer GitHub release (at start and twice a day, or on demand) and can install it: downloads the setup, checks its SHA-256 against
-// the one GitHub publishes for the file, then runs it silently once this app has exited, and the new version starts again.
+// Looks for a newer GitHub release (at start and twice a day, or on demand) and can install it: downloads the setup, checks the
+// maintainer's signature on it (made on their PC by installer\release.ps1; the key is not on GitHub), then runs it silently once this app has exited, and the new version starts again.
 // Only a copy that the installer put there can update itself (a build folder cannot). Nothing is sent but a generic user agent.
 public static class Updates
 {
     const string Repo = "letzterkaiser/BetterTurmo", AppId = "{B7D1C0A4-5E2F-4C58-9A77-0B3F6E1D2A94}_is1";
     public const string Page = "https://github.com/" + Repo + "/releases/latest";
+    const string PublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZrabd1jZPD9Rw7DTLpC/N31kpUSWAUxY2C2fUw8toPtfD+Jy0u457lAHIjtpMbHR+k5xc7xzjVy4/zQZJcS5hw==";
     const long MaxSetup = 300_000_000;
     // Test hook: BETTERTURMO_UPDATE_API points at a fake release list (and then downloads from its address are allowed).
     static readonly string ApiOverride = Environment.GetEnvironmentVariable("BETTERTURMO_UPDATE_API");
 
     public static volatile string Latest;     // e.g. "v1.2.2" when a newer release exists
     public static volatile string Status = "not checked";
-    static volatile string assetUrl, assetSha;
+    static volatile string assetUrl, assetSha, assetSig;
     public static event Action Found;          // raised on every check that finds a newer release
     static bool started;
 
@@ -37,13 +38,13 @@ public static class Updates
             using var http = Client(TimeSpan.FromSeconds(10));
             string json = await http.GetStringAsync(ApiOverride ?? $"https://api.github.com/repos/{Repo}/releases/latest");
             var me = System.Reflection.Assembly.GetEntryAssembly().GetName().Version;
-            if (Parse(json, me, out string tag, out string url, out string sha))
+            if (Parse(json, me, out string tag, out string url, out string sha, out string sig))
             {
-                Latest = tag; assetUrl = url; assetSha = sha;
-                Status = "update available: " + tag + (url == null || sha == null ? " (no verified installer attached)" : "");
+                Latest = tag; assetUrl = url; assetSha = sha; assetSig = sig;
+                Status = "update available: " + tag + (url == null || sha == null || sig == null ? " (not signed, so it has to be installed by hand)" : "");
                 Found?.Invoke();
             }
-            else { Latest = null; assetUrl = assetSha = null; Status = "up to date"; }
+            else { Latest = null; assetUrl = assetSha = assetSig = null; Status = "up to date"; }
         }
         catch (Exception e) { Status = "could not check (" + e.Message + ")"; }
     }
@@ -55,14 +56,15 @@ public static class Updates
         return http;
     }
 
-    // Release JSON -> is it newer than `running`, and which setup file (with its published SHA-256) belongs to it.
-    public static bool Parse(string json, Version running, out string tag, out string url, out string sha)
+    // Release JSON -> is it newer than `running`, and which setup file (with its published SHA-256) and signature file belong to it.
+    public static bool Parse(string json, Version running, out string tag, out string url, out string sha, out string sig)
     {
-        url = sha = null;
+        url = sha = sig = null;
         using var d = JsonDocument.Parse(json);
         tag = d.RootElement.GetProperty("tag_name").GetString();
         if (!Auto.IsNewer(tag, running)) return false;
         if (d.RootElement.TryGetProperty("assets", out var assets))
+        {
             foreach (var a in assets.EnumerateArray())
             {
                 string name = a.GetProperty("name").GetString() ?? "";
@@ -70,9 +72,22 @@ public static class Updates
                 url = a.GetProperty("browser_download_url").GetString();
                 string dg = a.TryGetProperty("digest", out var g) ? g.GetString() : null;
                 sha = dg != null && dg.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && dg.Length == 71 ? dg[7..] : null;
+                foreach (var b in assets.EnumerateArray()) if (b.GetProperty("name").GetString() == name + ".sig") sig = b.GetProperty("browser_download_url").GetString();
                 break;
             }
+        }
         return true;
+    }
+
+    // True when `sig` (base64) is the maintainer's signature for this version and this file hash. The version is signed too, so an old setup can't pose as a new one.
+    public static bool Signed(string tag, string shaHex, string sig, string publicKey = PublicKey)
+    {
+        try
+        {
+            using var k = ECDsa.Create(); k.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKey), out _);
+            return k.VerifyData(System.Text.Encoding.UTF8.GetBytes("BetterTurmo " + tag + "\n" + shaHex.ToLowerInvariant()), Convert.FromBase64String(sig.Trim()), HashAlgorithmName.SHA256);
+        }
+        catch (Exception e) when (e is FormatException or CryptographicException) { return false; }
     }
 
     // Was this copy put here by the installer (so running the new setup replaces it)? machine = installed for all users (needs administrator).
@@ -87,16 +102,19 @@ public static class Updates
         machine = false; return false;
     }
 
-    public static bool CanInstall => Latest != null && assetUrl != null && assetSha != null && Installed(out _);
+    public static bool CanInstall => Latest != null && assetUrl != null && assetSha != null && assetSig != null && Installed(out _);
 
-    // Downloads the setup into %APPDATA%\BetterTurmo\update and returns its path once the checksum matches.
+    // Downloads the setup into %APPDATA%\BetterTurmo\update and returns its path once the checksum and the signature are right.
     public static async Task<string> DownloadAsync()
     {
-        string url = assetUrl, sha = assetSha;
-        if (url == null || sha == null) throw new InvalidOperationException("there is no verified installer for this release");
-        if (ApiOverride == null && !url.StartsWith($"https://github.com/{Repo}/releases/download/", StringComparison.Ordinal)) throw new InvalidOperationException("unexpected download address");
+        string url = assetUrl, sha = assetSha, sigUrl = assetSig, tag = Latest;
+        if (url == null || sha == null || sigUrl == null) throw new InvalidOperationException("this release has no signed installer");
+        if (ApiOverride == null && new[] { url, sigUrl }.Any(u => !u.StartsWith($"https://github.com/{Repo}/releases/download/", StringComparison.Ordinal))) throw new InvalidOperationException("unexpected download address");
         string dir = Path.Combine(Settings.Dir, "update"); Directory.CreateDirectory(dir);
         string file = Path.Combine(dir, Path.GetFileName(new Uri(url).LocalPath));
+        string sig;
+        using (var http = Client(TimeSpan.FromSeconds(30))) sig = await http.GetStringAsync(sigUrl);
+        if (!Signed(tag, sha, sig)) throw new InvalidOperationException("the update is not signed by the maker of BetterTurmo, so it was not installed");
         using (var http = Client(TimeSpan.FromMinutes(10)))
         using (var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead))
         {

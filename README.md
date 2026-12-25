@@ -27,7 +27,7 @@ More of the 28 built-in themes:
 - **Weather and a focus timer**: weather from [Open-Meteo](https://open-meteo.com) for the city you type (only the city name leaves your PC), and a focus/break timer you start from Settings or the tray menu. Both feed the **Desk** theme.
 - **Screen power**: the screen goes dark while the PC is locked or asleep, and can dim on a daily schedule.
 - **Slideshow and quick switch**: pick *Slideshow* on the Themes page to take turns between the themes you choose, press Ctrl+Alt+Shift+Right / Left to switch from anywhere, or pick from the tray menu.
-- **Updates**: tells you when a new release is out, and installs it with one click (**Settings > Updates**) or automatically if you turn that on. The download is checked against the SHA-256 that GitHub publishes for it before it runs. Only copies set up with the installer can update themselves.
+- **Updates**: tells you when a new release is out, and installs it with one click (**Settings > Updates**) or automatically if you turn that on. Every update is signed on the maintainer's PC, and one without a valid signature is not installed. Only copies set up with the installer can update themselves.
 - **Racing**: [SimHub](https://www.simhubdash.com)'s local web API fills the Race Dash (RPM bar, gear, speed, laps, fuel, tyres). Works with any game SimHub supports.
 - **Truck sims**: ETS2 / ATS navigation through SimHub (Truck Nav), or a mirror of SimHub's own Route Advisor dash.
 - **Minecraft**: a live [JourneyMap](https://journeymap.info) web map that follows the player, plus BetterQuesting quest progress through a small client mod (see below).
@@ -64,7 +64,7 @@ dotnet build BetterTurmo.csproj -c Release
 bin\Release\net8.0-windows10.0.19041.0\BetterTurmo.exe --selfcheck   # writes selfcheck.txt next to the exe
 ```
 
-- Installer: `installer\build.ps1 <version>` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)). Pushing a tag like `v1.0.1` builds and attaches it automatically (GitHub Actions).
+- Installer: `installer\build.ps1 <version>` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php)). `installer\release.ps1` builds, signs and publishes a release from the maintainer's PC; the signing key is never on GitHub.
 - Logo: `app\make-logo.ps1` regenerates `logo.png` and `logo.ico`.
 - Minecraft mod: `mod\build.ps1` builds `EkranBridge.jar` with a plain JDK (Forge 1.12.2's universal jar is needed for the `@Mod` annotation; the script expects the Prism launcher's copy). BetterQuesting is reached by reflection, so no Gradle setup is needed.
 

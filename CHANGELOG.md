@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.4.0
 
 - Easier to use: Settings is split into sections with plain wording, the Dashboard shows the few values that matter (the rest under "All sensors") and says what to do when no screen is found, and Themes shows larger previews in groups with a line about each theme.
 - The editor's align buttons appear when something is selected, so the toolbar fits on one line. New theme asks for landscape or portrait.
 - Theme rotation is now a "Slideshow" you pick on the Themes page like any theme. Edit it to choose the themes and the time; pick another theme to stop it.
 - 15 new themes: Big Clock, Paper, Sunset, World Clock, Weather, Focus, Vinyl, Synthwave, Terminal, Blueprint, Gauges, Pastel, Handheld, Aurora and Equalizer.
 - Checkboxes, sliders and title bars match the dark look. Closing the window the first time explains that BetterTurmo keeps running.
+- Safer updates: every update is now signed on the maintainer's PC, and BetterTurmo refuses one that is not, even if it comes from the right GitHub page.
 - Fixed: the interface size went back to 100% on every start.
 
 ## 1.3.0

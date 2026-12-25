@@ -517,10 +517,18 @@ public static class EditorSelfCheck
                 var running = new Version(1, 2, 1, 0); string hex = new string('b', 64);
                 string rel = "{\"tag_name\":\"v1.3.0\",\"assets\":[{\"name\":\"EkranBridge.jar\",\"browser_download_url\":\"https://x/jar\",\"digest\":\"sha256:" + hex + "\"}," +
                     "{\"name\":\"BetterTurmo-Setup-1.3.0.exe\",\"browser_download_url\":\"https://github.com/letzterkaiser/BetterTurmo/releases/download/v1.3.0/BetterTurmo-Setup-1.3.0.exe\",\"digest\":\"sha256:" + hex + "\"}]}";
-                Check(Updates.Parse(rel, running, out var tg, out var url, out var sha) && tg == "v1.3.0" && url.EndsWith("/BetterTurmo-Setup-1.3.0.exe") && sha == hex, "updates: picks the setup file and its checksum, not the other files");
-                Check(!Updates.Parse(rel.Replace("v1.3.0", "v1.2.1"), running, out _, out url, out sha) && url == null, "updates: the same version is not an update");
-                Check(Updates.Parse(rel.Replace("sha256:" + hex + "\"}]}", "\"}]}"), running, out _, out url, out sha) && url != null && sha == null, "updates: no published checksum means no automatic install");
-                Check(Updates.Parse(rel.Replace("BetterTurmo-Setup-1.3.0.exe\",\"browser", "../evil.exe\",\"browser"), running, out _, out url, out sha) && url == null, "updates: a file name that does not look like our setup is ignored");
+                Check(Updates.Parse(rel, running, out var tg, out var url, out var sha, out var sig) && tg == "v1.3.0" && url.EndsWith("/BetterTurmo-Setup-1.3.0.exe") && sha == hex && sig == null, "updates: picks the setup file and its checksum, not the other files");
+                Check(!Updates.Parse(rel.Replace("v1.3.0", "v1.2.1"), running, out _, out url, out sha, out sig) && url == null, "updates: the same version is not an update");
+                Check(Updates.Parse(rel.Replace("sha256:" + hex + "\"}]}", "\"}]}"), running, out _, out url, out sha, out sig) && url != null && sha == null, "updates: no published checksum means no automatic install");
+                Check(Updates.Parse(rel.Replace("BetterTurmo-Setup-1.3.0.exe\",\"browser", "../evil.exe\",\"browser"), running, out _, out url, out sha, out sig) && url == null, "updates: a file name that does not look like our setup is ignored");
+                Check(Updates.Parse(rel.Replace("]}", ",{\"name\":\"BetterTurmo-Setup-1.3.0.exe.sig\",\"browser_download_url\":\"https://x/sig\"}]}"), running, out _, out _, out _, out sig) && sig == "https://x/sig", "updates: finds the signature file");
+                using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);   // a throwaway key
+                string pub = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), good = Convert.ToBase64String(key.SignData(System.Text.Encoding.UTF8.GetBytes("BetterTurmo v1.3.0\n" + hex), System.Security.Cryptography.HashAlgorithmName.SHA256));
+                Check(Updates.Signed("v1.3.0", hex, good, pub), "updates: a correct signature is accepted");
+                Check(!Updates.Signed("v1.4.0", hex, good, pub), "updates: an old setup under a new version number is refused");
+                Check(!Updates.Signed("v1.3.0", new string('c', 64), good, pub), "updates: a different file is refused");
+                Check(!Updates.Signed("v1.3.0", hex, good), "updates: a signature from another key is refused");
+                Check(!Updates.Signed("v1.3.0", hex, "not base64", pub) && !Updates.Signed("v1.3.0", hex, "", pub), "updates: a broken signature is refused");
             }
             foreach (var th in new[] { Themes.NowPlaying(), Themes.Desk() })
             {
